@@ -1,0 +1,42 @@
+# Changelog
+
+All notable changes to NetTools. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-03
+
+First public release.
+
+### Added
+- Light theme by default, with a Theme setting (Light, Dark, System) and optional wallpaper colors on Android 12+.
+- Summary strip above the output with the headline numbers for each tool: packets received, average and loss for Ping; hops for Traceroute; status, answer count and time for DNS; status, total time and size for HTTP; open, closed and filtered counts for Port check.
+- Find in output with match count and previous/next, plus a Wrap long lines toggle.
+- Recent targets: one tap refills a tool's input; the home screen lists the last three runs.
+- History detail with Run again and Edit inputs; swipe to delete with Undo; confirmation before Clear all.
+- Whois uses RDAP for domains (via IANA's bootstrap file) and shows registrar, dates, status, name servers and DNSSEC.
+- DNS: dig-style output (header, flags, sections), TCP option, and HTTPS, DS and DNSKEY record types.
+- HTTP: redirect chain, the request headers actually sent, certificate validity with days left, SANs and SHA-256 fingerprint.
+- Network info: validation, captive-portal and metered status, gateway, Private DNS, MTU, routes and address scopes.
+
+### Fixed
+- Traceroute shows intermediate routers (it uses the system `ping` per hop; an unprivileged ICMP socket can't receive the TTL-exceeded replies).
+- Ping no longer crashes on Android 8 and 9.
+- Plain `http://` URLs work.
+- Large HTTP responses are streamed and capped at 256 KB instead of crashing the app.
+- DNS queries go straight to the chosen server and are never answered from a cache; with no resolver set, the network's own DNS server is used.
+- Whois follows registrar and rwhois referrals.
+- Stop ends a run immediately, and a new run can't overlap the previous one.
+- Settings defaults apply to tool screens, and typing in settings is smooth.
+- Tool screens scroll as one page, so Run is reachable with the keyboard open; no doubled system-bar padding.
+- Output survives rotation and process death; numbers are formatted the same in every locale.
+
+### Changed
+- Removed the location, notification and Wi-Fi permissions. The app needs only Internet and network state.
+- Port check scans 32 ports at a time.
+- All screen text is in string resources, ready for translation.
+- TalkBack: status glyphs on output lines are read aloud, swipe-to-delete has a Delete action, and section titles are headings.
+- Faster first launch: the AndroidX Baseline Profiles are installed at startup, and an app-specific profile can be generated with `./gradlew :app:generateBaselineProfile`.
+
+[Unreleased]: ../../compare/v1.0.0...HEAD
+[1.0.0]: ../../releases/tag/v1.0.0
