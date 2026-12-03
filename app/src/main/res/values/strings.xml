@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NetTools</string>
+
+    <string name="tab_tools">Tools</string>
+    <string name="tab_history">History</string>
+    <string name="tab_favorites">Favorites</string>
+    <string name="tab_settings">Settings</string>
+
+    <string name="tool_ping">Ping</string>
+    <string name="tool_traceroute">Traceroute</string>
+    <string name="tool_dns">DNS</string>
+    <string name="tool_whois">Whois</string>
+    <string name="tool_http">HTTP</string>
+    <string name="tool_port">Port check</string>
+    <string name="tool_myip">My IP</string>
+    <string name="tool_netinfo">Network info</string>
+
+    <string name="action_run">Run</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_share">Share</string>
+    <string name="action_clear">Clear</string>
+
+    <string name="hint_target">Host, IP, or URL</string>
+    <string name="family_auto">Auto</string>
+    <string name="family_v4">IPv4</string>
+    <string name="family_v6">IPv6</string>
+</resources>
