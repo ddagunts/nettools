@@ -16,7 +16,7 @@ No ads, no analytics, no tracking. The app asks for two permissions: Internet an
 |---|---|
 | **Ping** | Reply times, loss, min/avg/max/mdev. Uses an unprivileged ICMP socket, or the system `ping` where that's blocked. Optional beep on reply or timeout. |
 | **Traceroute** | Every hop with its address, optional reverse-DNS name and approximate time (marked `~`), up to 64 hops, IPv4 or IPv6. |
-| **DNS** | Any common record type (A, AAAA, CNAME, MX, TXT, NS, SOA, PTR, SRV, CAA, HTTPS, DS, DNSKEY), asked directly of the network's DNS server or one you choose, over UDP or TCP. Output follows `dig`. |
+| **DNS** | Any common record type (A, AAAA, CNAME, MX, TXT, NS, SOA, PTR, SRV, CAA, HTTPS, DS, DNSKEY), asked directly of the network's DNS server, a public resolver (Cloudflare, Google, Quad9, AdGuard; IPv4 or IPv6) or any server you enter, over UDP or TCP. Output follows `dig`. |
 | **Whois** | RDAP for domains (registrar, dates, status, name servers, DNSSEC), classic whois with referrals for IPs and ASNs, plus origin AS. |
 | **HTTP** | Any method, custom headers and body; redirect chain, timings, response headers, TLS version, cipher and certificate details. Bodies are capped at 256 KB. |
 | **Port check** | TCP connect to up to 1024 ports, 32 at a time: open, closed or filtered. |

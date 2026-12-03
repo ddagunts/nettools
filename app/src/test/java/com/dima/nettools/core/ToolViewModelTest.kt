@@ -42,12 +42,14 @@ class ToolViewModelTest {
         val host = state.getMutableStateFlow("host", "")
         val family = state.getMutableStateFlow("family", AddressFamily.Auto)
         var hang = true
+        @Volatile var ranOnMainThread: Boolean? = null
         override fun canRun() = host.value.isNotBlank()
         override fun targetLabel() = host.value
         override fun applySettings(settings: AppSettings) { family.value = settings.defaultFamily }
         override fun captureParams() = mapOf("host" to host.value)
         override fun restoreParams(params: Map<String, String>) { params["host"]?.let { host.value = it } }
         override suspend fun execute(emit: (LineEvent) -> Unit) {
+            ranOnMainThread = Looper.myLooper() == Looper.getMainLooper()
             emit(LineEvent.Output("hello"))
             if (hang) awaitCancellation()
             emit(LineEvent.Done("done"))
@@ -97,6 +99,15 @@ class ToolViewModelTest {
         val history = runBlocking { AppContainer.historyRepository.observeList().first() }
         assertEquals(1, history.size)
         assertEquals("8.8.8.8", history[0].target)
+    }
+
+    /** Android throws NetworkOnMainThreadException for any socket use on the main thread. */
+    @Test fun `tools run off the main thread`() {
+        val vm = FakeVm(SavedStateHandle()).apply { hang = false }
+        vm.host.value = "8.8.8.8"
+        vm.start()
+        awaitCondition { !vm.running.value && vm.ranOnMainThread != null }
+        assertEquals(false, vm.ranOnMainThread)
     }
 
     @Test fun `history run-again restores inputs and autoruns`() {

@@ -64,7 +64,6 @@ abstract class ToolViewModel(val tool: Tool, protected val state: SavedStateHand
     }
 
     private var job: Job? = null
-    private var truncated = false
 
     init {
         // Dispatched (not Main.immediate): this runs from the base-class constructor, and must wait
@@ -101,11 +100,11 @@ abstract class ToolViewModel(val tool: Tool, protected val state: SavedStateHand
         val summary = summaryLabel()
         _lines.value = emptyList()
         _summary.value = emptyList()
-        truncated = false
         _running.value = true
         job = viewModelScope.launch {
             try {
-                execute(::emit)
+                // Tools do blocking network I/O (DNS lookups, sockets): never on the main thread.
+                withContext(Dispatchers.IO) { execute(::emit) }
             } catch (e: CancellationException) {
                 emit(LineEvent.Warn("stopped"))
                 throw e
@@ -143,11 +142,8 @@ abstract class ToolViewModel(val tool: Tool, protected val state: SavedStateHand
         _lines.update { current ->
             when {
                 current.size < MAX_LINES -> current + line
-                truncated -> current
-                else -> {
-                    truncated = true
-                    current + LineEvent.Warn("output truncated at $MAX_LINES lines")
-                }
+                current.size == MAX_LINES -> current + LineEvent.Warn("output truncated at $MAX_LINES lines")
+                else -> current
             }
         }
     }

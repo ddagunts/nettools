@@ -2,6 +2,7 @@ package com.dima.nettools.tools
 
 import com.dima.nettools.core.result.LineEvent
 import com.dima.nettools.tools.dns.DnsEngine
+import com.dima.nettools.tools.dns.PublicResolvers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -23,6 +24,15 @@ class DnsTest {
         assertEquals("2606:4700::1111" to 53, DnsEngine.parseServer("2606:4700::1111"))
         assertEquals("2606:4700::1111" to 853, DnsEngine.parseServer("[2606:4700::1111]:853"))
         assertEquals("dns.google" to 53, DnsEngine.parseServer(" dns.google "))
+    }
+
+    @Test fun `every public resolver preset is an IP literal on port 53`() {
+        PublicResolvers.providers.flatMap { it.addresses }.forEach { address ->
+            assertEquals(address to 53, DnsEngine.parseServer(address))
+            assertTrue(address, address.contains(':') || address.matches(Regex("""\d+\.\d+\.\d+\.\d+""")))
+        }
+        assertEquals("Quad9", PublicResolvers.providerOf(" 9.9.9.9 ")?.name)
+        assertEquals(null, PublicResolvers.providerOf("10.0.0.1"))
     }
 
     @Test fun `PTR accepts ip literals`() {

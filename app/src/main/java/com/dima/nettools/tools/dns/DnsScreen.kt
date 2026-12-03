@@ -13,6 +13,7 @@ import com.dima.nettools.R
 import com.dima.nettools.ui.common.BoundTextField
 import com.dima.nettools.ui.common.ChipRow
 import com.dima.nettools.ui.common.LabeledSwitch
+import com.dima.nettools.ui.common.ResolverPicker
 import com.dima.nettools.ui.common.ToolScaffold
 
 @Composable
@@ -22,14 +23,12 @@ fun DnsScreen(onBack: () -> Unit, vm: DnsViewModel = viewModel()) {
     val resolver by vm.resolver.collectAsStateWithLifecycle()
     val tcp by vm.tcp.collectAsStateWithLifecycle()
 
-    val resolverSummary = resolver.trim().ifEmpty { stringResource(R.string.options_system_resolver) }
     ToolScaffold(
         vm = vm,
         onBack = onBack,
         canRun = host.isNotBlank(),
-        optionsSummary = if (tcp) "$resolverSummary · ${stringResource(R.string.options_tcp)}" else resolverSummary,
+        optionsSummary = stringResource(if (tcp) R.string.options_tcp else R.string.options_udp),
         options = {
-            BoundTextField(vm.resolver, label = stringResource(R.string.label_resolver), placeholder = stringResource(R.string.hint_resolver))
             LabeledSwitch(tcp, { vm.tcp.value = it }, stringResource(R.string.switch_tcp))
         },
     ) {
@@ -39,6 +38,7 @@ fun DnsScreen(onBack: () -> Unit, vm: DnsViewModel = viewModel()) {
             placeholder = stringResource(R.string.hint_dns_name),
             onDone = vm::start,
         )
+        ResolverPicker(value = resolver, onValueChange = { vm.resolver.value = it })
         Column {
             Text(
                 stringResource(R.string.label_record_type),

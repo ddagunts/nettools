@@ -84,7 +84,10 @@
     <string name="hint_ping_host">e.g. 8.8.8.8 or example.com</string>
     <string name="hint_trace_host">e.g. 1.1.1.1</string>
     <string name="hint_dns_name">e.g. example.com</string>
-    <string name="hint_resolver">Empty = this network\'s DNS server</string>
+    <string name="resolver_system">This network\'s DNS server</string>
+    <string name="resolver_custom">Custom…</string>
+    <string name="label_custom_resolver">Resolver address</string>
+    <string name="hint_custom_resolver">IP or host, optional :port</string>
     <string name="hint_whois">e.g. example.com, 8.8.8.8, AS15169</string>
     <string name="hint_url">https://example.com/</string>
     <string name="hint_headers">Name: Value (one per line)</string>
@@ -108,7 +111,7 @@
         <item quantity="one">%d hop max</item>
         <item quantity="other">%d hops max</item>
     </plurals>
-    <string name="options_system_resolver">System resolver</string>
+    <string name="options_udp">UDP</string>
     <string name="options_tcp">TCP</string>
     <string name="options_server">server %s</string>
     <string name="options_no_redirects">no redirects</string>
@@ -160,7 +163,6 @@
     <string name="theme_system">System</string>
     <string name="settings_dynamic_color">Use wallpaper colors</string>
     <string name="settings_defaults">Defaults for new tool screens</string>
-    <string name="settings_dns_resolver">DNS resolver</string>
     <string name="settings_user_agent">HTTP User-Agent</string>
     <string name="settings_about">About</string>
     <string name="settings_version">NetTools %s</string>

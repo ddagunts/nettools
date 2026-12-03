@@ -36,6 +36,7 @@ import com.dima.nettools.settings.ThemeMode
 import com.dima.nettools.ui.common.AddressFamilySelector
 import com.dima.nettools.ui.common.LabeledSwitch
 import com.dima.nettools.ui.common.NtCard
+import com.dima.nettools.ui.common.ResolverPicker
 import com.dima.nettools.ui.common.SectionLabel
 import com.dima.nettools.ui.common.SegmentedChoice
 import kotlinx.coroutines.launch
@@ -96,19 +97,9 @@ fun SettingsScreen() {
                     selected = settings.defaultFamily,
                     onSelect = { scope.launch { store.setDefaultFamily(it) } },
                 )
-                // Local state keeps typing smooth; each change is persisted in the background.
-                var resolver by remember { mutableStateOf(settings.defaultDnsResolver) }
-                OutlinedTextField(
-                    value = resolver,
-                    onValueChange = {
-                        resolver = it
-                        scope.launch { store.setDefaultDnsResolver(it) }
-                    },
-                    label = { Text(stringResource(R.string.settings_dns_resolver)) },
-                    placeholder = { Text(stringResource(R.string.hint_resolver)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
+                ResolverPicker(
+                    value = settings.defaultDnsResolver,
+                    onValueChange = { scope.launch { store.setDefaultDnsResolver(it) } },
                 )
                 var userAgent by remember { mutableStateOf(settings.httpUserAgent) }
                 OutlinedTextField(

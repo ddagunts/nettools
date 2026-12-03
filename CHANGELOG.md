@@ -4,6 +4,14 @@ All notable changes to NetTools. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-03
+
+### Fixed
+- Every tool failed with NetworkOnMainThreadException: runs now always happen on a background thread. A unit test now fails if a tool ever runs on the main thread again.
+
+### Added
+- DNS resolver presets: Cloudflare, Google, Quad9 and AdGuard, each with IPv4 and IPv6 addresses, plus this network's server or a custom address. Available in the DNS tool and as the default in Settings.
+
 ## [1.0.0] - 2026-12-03
 
 First public release.
@@ -38,5 +46,6 @@ First public release.
 - TalkBack: status glyphs on output lines are read aloud, swipe-to-delete has a Delete action, and section titles are headings.
 - Faster first launch: the AndroidX Baseline Profiles are installed at startup, and an app-specific profile can be generated with `./gradlew :app:generateBaselineProfile`.
 
-[Unreleased]: ../../compare/v1.0.0...HEAD
+[Unreleased]: ../../compare/v1.0.1...HEAD
+[1.0.1]: ../../compare/v1.0.0...v1.0.1
 [1.0.0]: ../../releases/tag/v1.0.0

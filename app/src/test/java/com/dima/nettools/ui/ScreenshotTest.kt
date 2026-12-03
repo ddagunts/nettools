@@ -163,6 +163,8 @@ class ScreenshotTest {
     }
 
     @Test fun dns() {
+        // Through the Settings default, which the ViewModel applies when it starts.
+        runBlocking { AppContainer.settings.setDefaultDnsResolver("9.9.9.9") }
         val vm = DnsViewModel(SavedStateHandle()).apply {
             host.value = "gmail.com"
             type.value = "MX"
@@ -178,7 +180,7 @@ class ScreenshotTest {
                     Output("gmail.com.  3600  IN  MX  30 alt3.gmail-smtp-in.l.google.com."),
                     Output("gmail.com.  3600  IN  MX  40 alt4.gmail-smtp-in.l.google.com."),
                     Info(""),
-                    Info(";; SERVER: 192.168.1.1#53 (system resolver), UDP"),
+                    Info(";; SERVER: 9.9.9.9#53, UDP"),
                     Info(";; Query time: 23 ms"),
                     LineEvent.Summary(listOf(Stat("NOERROR", R.string.stat_status, Tone.Good), Stat("5", R.string.stat_answers), Stat("23 ms", R.string.stat_time))),
                     Done("NOERROR"),
