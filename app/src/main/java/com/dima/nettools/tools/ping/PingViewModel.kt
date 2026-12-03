@@ -1,28 +1,33 @@
 package com.dima.nettools.tools.ping
 
+import androidx.lifecycle.SavedStateHandle
 import com.dima.nettools.core.AddressFamily
+import com.dima.nettools.core.Tool
 import com.dima.nettools.core.ToolViewModel
 import com.dima.nettools.core.result.LineEvent
-import kotlinx.coroutines.flow.MutableStateFlow
+import com.dima.nettools.settings.AppSettings
 
-class PingViewModel : ToolViewModel(toolName = "Ping") {
-    val host = MutableStateFlow("8.8.8.8")
-    val count = MutableStateFlow("5")
-    val family = MutableStateFlow(AddressFamily.Auto)
-    val audibleReply = MutableStateFlow(false)
-    val audibleTimeout = MutableStateFlow(false)
+class PingViewModel(state: SavedStateHandle) : ToolViewModel(Tool.Ping, state) {
+    val host = state.getMutableStateFlow("host", "")
+    val count = state.getMutableStateFlow("count", "5")
+    val family = state.getMutableStateFlow("family", AddressFamily.Auto)
+    val audibleReply = state.getMutableStateFlow("audibleReply", false)
+    val audibleTimeout = state.getMutableStateFlow("audibleTimeout", false)
 
-    fun runPing() {
-        val h = host.value.trim().ifEmpty { return }
-        run(target = h, summary = "ping $h (${family.value.label})")
+    override fun canRun() = host.value.isNotBlank()
+    override fun targetLabel() = host.value.trim()
+    override fun summaryLabel() = "ping ${host.value.trim()} (${family.value.label})"
+    override fun favoriteLabel() = "ping ${host.value.trim()}"
+
+    override fun applySettings(settings: AppSettings) {
+        family.value = settings.defaultFamily
     }
 
     override suspend fun execute(emit: (LineEvent) -> Unit) {
-        val n = count.value.toIntOrNull()?.coerceIn(1, 100) ?: 5
         PingEngine.run(
             PingInput(
                 target = host.value.trim(),
-                count = n,
+                count = count.value.toIntOrNull()?.coerceIn(1, MAX_COUNT) ?: 5,
                 family = family.value,
                 audibleReply = audibleReply.value,
                 audibleTimeout = audibleTimeout.value,
@@ -42,10 +47,12 @@ class PingViewModel : ToolViewModel(toolName = "Ping") {
     override fun restoreParams(params: Map<String, String>) {
         params["host"]?.let { host.value = it }
         params["count"]?.let { count.value = it }
-        params["family"]?.let { runCatching { AddressFamily.valueOf(it) }.getOrNull()?.also { f -> family.value = f } }
+        params["family"]?.let { AddressFamily.parse(it)?.let { f -> family.value = f } }
         params["audibleReply"]?.let { audibleReply.value = it.toBoolean() }
         params["audibleTimeout"]?.let { audibleTimeout.value = it.toBoolean() }
     }
 
-    override fun favoriteLabel(): String = "ping ${host.value}".trim()
+    companion object {
+        const val MAX_COUNT = 1000
+    }
 }

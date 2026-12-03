@@ -1,26 +1,39 @@
 package com.dima.nettools.tools.dns
 
+import androidx.lifecycle.SavedStateHandle
+import com.dima.nettools.AppContainer
+import com.dima.nettools.core.Tool
 import com.dima.nettools.core.ToolViewModel
+import com.dima.nettools.core.net.SystemDns
 import com.dima.nettools.core.result.LineEvent
-import kotlinx.coroutines.flow.MutableStateFlow
+import com.dima.nettools.settings.AppSettings
 
-class DnsViewModel : ToolViewModel(toolName = "DNS") {
-    val host = MutableStateFlow("example.com")
-    val type = MutableStateFlow("A")
-    val resolver = MutableStateFlow("")
+class DnsViewModel(state: SavedStateHandle) : ToolViewModel(Tool.Dns, state) {
+    val host = state.getMutableStateFlow("host", "")
+    val type = state.getMutableStateFlow("type", "A")
+    val resolver = state.getMutableStateFlow("resolver", "")
+    val tcp = state.getMutableStateFlow("tcp", false)
 
-    fun runQuery() {
-        val h = host.value.trim()
-        val t = type.value
+    override fun canRun() = host.value.isNotBlank()
+    override fun targetLabel() = host.value.trim()
+    override fun summaryLabel(): String {
         val r = resolver.value.trim()
-        run(target = "$t $h", summary = "$t $h${if (r.isNotEmpty()) " @$r" else ""}")
+        return "${type.value} ${host.value.trim()}${if (r.isNotEmpty()) " @$r" else ""}"
+    }
+
+    override fun applySettings(settings: AppSettings) {
+        resolver.value = settings.defaultDnsResolver
     }
 
     override suspend fun execute(emit: (LineEvent) -> Unit) {
         DnsEngine.query(
-            host = host.value.trim(),
-            type = type.value,
-            resolver = resolver.value.trim(),
+            DnsInput(
+                name = host.value,
+                type = type.value,
+                server = resolver.value,
+                tcp = tcp.value,
+            ),
+            systemServers = { SystemDns.servers(AppContainer.appContext) },
             emit = emit,
         )
     }
@@ -29,13 +42,13 @@ class DnsViewModel : ToolViewModel(toolName = "DNS") {
         "host" to host.value,
         "type" to type.value,
         "resolver" to resolver.value,
+        "tcp" to tcp.value.toString(),
     )
 
     override fun restoreParams(params: Map<String, String>) {
         params["host"]?.let { host.value = it }
-        params["type"]?.let { type.value = it }
+        params["type"]?.let { if (it in DnsEngine.supportedTypes) type.value = it }
         params["resolver"]?.let { resolver.value = it }
+        params["tcp"]?.let { tcp.value = it.toBoolean() }
     }
-
-    override fun favoriteLabel(): String = "${type.value} ${host.value}".trim()
 }

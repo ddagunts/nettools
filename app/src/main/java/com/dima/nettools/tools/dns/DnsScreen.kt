@@ -1,66 +1,37 @@
 package com.dima.nettools.tools.dns
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.dima.nettools.ui.common.BoundTextField
+import com.dima.nettools.ui.common.LabeledSwitch
 import com.dima.nettools.ui.common.ToolScaffold
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DnsScreen(onBack: () -> Unit, vm: DnsViewModel = viewModel()) {
-    val host by vm.host.collectAsState()
-    val type by vm.type.collectAsState()
-    val resolver by vm.resolver.collectAsState()
-    val lines by vm.lines.collectAsState()
-    val running by vm.running.collectAsState()
+    val host by vm.host.collectAsStateWithLifecycle()
+    val type by vm.type.collectAsStateWithLifecycle()
+    val tcp by vm.tcp.collectAsStateWithLifecycle()
 
-    ToolScaffold(
-        title = "DNS",
-        onBack = onBack,
-        isRunning = running,
-        canRun = host.isNotBlank(),
-        onRun = { vm.runQuery() },
-        onStop = { vm.stop() },
-        onClear = { vm.clear() },
-        onSaveFavorite = { vm.saveAsFavorite() },
-        lines = lines,
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = host,
-                onValueChange = { vm.host.value = it },
-                label = { Text("Host or IP (for PTR)") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-            )
-            OutlinedTextField(
-                value = resolver,
-                onValueChange = { vm.resolver.value = it },
-                label = { Text("Resolver (empty = system)") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-            )
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(DnsEngine.supportedTypes) { t ->
-                    FilterChip(
-                        selected = type == t,
-                        onClick = { vm.type.value = t },
-                        label = { Text(t) },
-                    )
-                }
+    ToolScaffold(vm = vm, onBack = onBack, canRun = host.isNotBlank()) {
+        BoundTextField(vm.host, label = "Name (or IP for PTR)", placeholder = "e.g. example.com", onDone = vm::start)
+        BoundTextField(vm.resolver, label = "Resolver", placeholder = "Empty = this network's DNS server")
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            DnsEngine.supportedTypes.forEach { t ->
+                FilterChip(selected = type == t, onClick = { vm.type.value = t }, label = { Text(t) })
             }
         }
+        LabeledSwitch(tcp, { vm.tcp.value = it }, "Query over TCP")
     }
 }

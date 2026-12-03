@@ -1,41 +1,40 @@
 package com.dima.nettools.tools.http
 
+import androidx.lifecycle.SavedStateHandle
 import com.dima.nettools.core.AddressFamily
+import com.dima.nettools.core.Tool
 import com.dima.nettools.core.ToolViewModel
 import com.dima.nettools.core.result.LineEvent
-import kotlinx.coroutines.flow.MutableStateFlow
+import com.dima.nettools.settings.AppSettings
 
-class HttpViewModel : ToolViewModel(toolName = "HTTP") {
-    val url = MutableStateFlow("https://example.com/")
-    val method = MutableStateFlow("GET")
-    val headers = MutableStateFlow("")
-    val body = MutableStateFlow("")
-    val family = MutableStateFlow(AddressFamily.Auto)
-    val followRedirects = MutableStateFlow(true)
+class HttpViewModel(state: SavedStateHandle) : ToolViewModel(Tool.Http, state) {
+    val url = state.getMutableStateFlow("url", "")
+    val method = state.getMutableStateFlow("method", "GET")
+    val headers = state.getMutableStateFlow("headers", "")
+    val body = state.getMutableStateFlow("body", "")
+    val family = state.getMutableStateFlow("family", AddressFamily.Auto)
+    val followRedirects = state.getMutableStateFlow("followRedirects", true)
+    private val userAgent = state.getMutableStateFlow("userAgent", AppSettings.DEFAULT_USER_AGENT)
 
-    fun runRequest() {
-        val u = url.value.trim().ifEmpty { return }
-        run(target = "${method.value.uppercase()} $u", summary = "${method.value} $u")
+    override fun canRun() = url.value.isNotBlank()
+    override fun targetLabel() = url.value.trim()
+    override fun summaryLabel() = "${method.value} ${url.value.trim()}"
+
+    override fun applySettings(settings: AppSettings) {
+        family.value = settings.defaultFamily
+        userAgent.value = settings.httpUserAgent
     }
 
     override suspend fun execute(emit: (LineEvent) -> Unit) {
-        val parsedHeaders = headers.value
-            .lines()
-            .mapNotNull { line ->
-                val idx = line.indexOf(':')
-                if (idx <= 0) null else line.substring(0, idx).trim() to line.substring(idx + 1).trim()
-            }
-            .toMap()
-
         HttpEngine.run(
             HttpInput(
-                url = url.value.trim(),
+                url = url.value,
                 method = method.value,
-                headers = parsedHeaders,
+                headers = HttpEngine.parseHeaders(headers.value),
                 body = body.value,
                 followRedirects = followRedirects.value,
                 family = family.value,
-                userAgent = "NetTools/0.1 (Android)",
+                userAgent = userAgent.value,
             ),
             emit,
         )
@@ -52,12 +51,10 @@ class HttpViewModel : ToolViewModel(toolName = "HTTP") {
 
     override fun restoreParams(params: Map<String, String>) {
         params["url"]?.let { url.value = it }
-        params["method"]?.let { method.value = it }
+        params["method"]?.let { if (it in HttpEngine.methods) method.value = it }
         params["headers"]?.let { headers.value = it }
         params["body"]?.let { body.value = it }
-        params["family"]?.let { runCatching { AddressFamily.valueOf(it) }.getOrNull()?.also { f -> family.value = f } }
+        params["family"]?.let { AddressFamily.parse(it)?.let { f -> family.value = f } }
         params["followRedirects"]?.let { followRedirects.value = it.toBoolean() }
     }
-
-    override fun favoriteLabel(): String = "${method.value} ${url.value}".trim()
 }

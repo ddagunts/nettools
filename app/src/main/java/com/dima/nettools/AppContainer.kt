@@ -1,16 +1,17 @@
 package com.dima.nettools
 
 import android.content.Context
+import androidx.annotation.VisibleForTesting
 import androidx.room.Room
-import com.dima.nettools.history.FavoriteEntity
 import com.dima.nettools.history.FavoritesRepository
 import com.dima.nettools.history.HistoryDb
 import com.dima.nettools.history.HistoryRepository
 import com.dima.nettools.settings.SettingsStore
-import kotlinx.coroutines.flow.MutableStateFlow
+import com.dima.nettools.settings.settingsDataStore
 
 /**
- * Tiny manual DI container. Hilt felt heavy for the size of this app.
+ * Tiny manual DI container. Hilt is heavier than this app needs.
+ * Initialized once from [NetToolsApp.onCreate]; tests call [install] instead.
  */
 object AppContainer {
     lateinit var appContext: Context
@@ -22,16 +23,30 @@ object AppContainer {
     lateinit var settings: SettingsStore
         private set
 
-    /** Set by FavoritesScreen before navigating to a tool; consumed by the tool's ViewModel. */
-    val pendingFavorite = MutableStateFlow<FavoriteEntity?>(null)
-
     fun init(context: Context) {
-        appContext = context.applicationContext
-        val db = Room.databaseBuilder(appContext, HistoryDb::class.java, "nettools.db")
-            .fallbackToDestructiveMigration()
+        val app = context.applicationContext
+        val db = Room.databaseBuilder(app, HistoryDb::class.java, HistoryDb.NAME)
+            .addMigrations(HistoryDb.MIGRATION_2_3)
+            .fallbackToDestructiveMigrationFrom(dropAllTables = true, 1)
             .build()
-        historyRepository = HistoryRepository(db.historyDao())
-        favoritesRepository = FavoritesRepository(db.favoritesDao())
-        settings = SettingsStore(appContext)
+        install(
+            context = app,
+            history = HistoryRepository(db.historyDao()),
+            favorites = FavoritesRepository(db.favoritesDao()),
+            settings = SettingsStore(app.settingsDataStore),
+        )
+    }
+
+    @VisibleForTesting
+    fun install(
+        context: Context,
+        history: HistoryRepository,
+        favorites: FavoritesRepository,
+        settings: SettingsStore,
+    ) {
+        appContext = context
+        historyRepository = history
+        favoritesRepository = favorites
+        this.settings = settings
     }
 }

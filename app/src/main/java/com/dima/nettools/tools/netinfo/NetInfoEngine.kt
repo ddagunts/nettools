@@ -2,15 +2,16 @@ package com.dima.nettools.tools.netinfo
 
 import android.content.Context
 import android.net.ConnectivityManager
-import android.net.LinkAddress
 import android.net.LinkProperties
-import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.RouteInfo
+import android.os.Build
 import com.dima.nettools.core.result.LineEvent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.Inet4Address
 import java.net.Inet6Address
+import java.net.InetAddress
 import java.net.NetworkInterface
 
 object NetInfoEngine {
@@ -22,15 +23,17 @@ object NetInfoEngine {
         emit(LineEvent.Done("done"))
     }
 
+    private fun row(label: String, value: String) = LineEvent.Output(String.format(java.util.Locale.ROOT, "  %-12s %s", label, value))
+
     private fun dumpActive(context: Context, emit: (LineEvent) -> Unit) {
-        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val active: Network? = cm.activeNetwork
-        if (active == null) {
+        val cm = context.getSystemService(ConnectivityManager::class.java)
+        val active = cm?.activeNetwork
+        if (cm == null || active == null) {
             emit(LineEvent.Warn("No active network"))
             return
         }
-        emit(LineEvent.Info("Active network:"))
-        val caps: NetworkCapabilities? = cm.getNetworkCapabilities(active)
+        emit(LineEvent.Info("Active network"))
+        val caps = cm.getNetworkCapabilities(active)
         val link: LinkProperties? = cm.getLinkProperties(active)
 
         val transport = listOf(
@@ -40,53 +43,84 @@ object NetInfoEngine {
             NetworkCapabilities.TRANSPORT_VPN to "VPN",
             NetworkCapabilities.TRANSPORT_BLUETOOTH to "Bluetooth",
         ).filter { caps?.hasTransport(it.first) == true }.map { it.second }
-        emit(LineEvent.Output("  transport : ${transport.joinToString(", ").ifEmpty { "?" }}"))
+        emit(row("transport", transport.joinToString(", ").ifEmpty { "unknown" }))
 
         if (caps != null) {
-            caps.linkDownstreamBandwidthKbps.takeIf { it > 0 }?.let {
-                emit(LineEvent.Output("  downlink  : ${it / 1000} Mbps"))
+            val flags = buildList {
+                add(if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) "internet validated" else "internet NOT validated")
+                if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)) add("captive portal")
+                add(if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) "unmetered" else "metered")
             }
-            caps.linkUpstreamBandwidthKbps.takeIf { it > 0 }?.let {
-                emit(LineEvent.Output("  uplink    : ${it / 1000} Mbps"))
-            }
+            val line = row("status", flags.joinToString(", "))
+            emit(if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) line else LineEvent.Warn(line.text))
+            caps.linkDownstreamBandwidthKbps.takeIf { it > 0 }?.let { emit(row("downlink", "~${it / 1000} Mbps (estimate)")) }
+            caps.linkUpstreamBandwidthKbps.takeIf { it > 0 }?.let { emit(row("uplink", "~${it / 1000} Mbps (estimate)")) }
         }
 
         if (link != null) {
-            emit(LineEvent.Output("  interface : ${link.interfaceName ?: "?"}"))
-            link.domains?.let { emit(LineEvent.Output("  domain    : $it")) }
-            val dns = link.dnsServers.joinToString(", ") { it.hostAddress ?: "?" }
-            emit(LineEvent.Output("  dns       : $dns"))
-            link.linkAddresses.forEach { addr: LinkAddress ->
-                emit(LineEvent.Output("  addr      : ${addr.address.hostAddress}/${addr.prefixLength}"))
+            emit(row("interface", link.interfaceName ?: "?"))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) emit(row("mtu", link.mtu.takeIf { it > 0 }?.toString() ?: "default"))
+            link.linkAddresses.forEach { emit(row("address", "${it.address.hostAddress}/${it.prefixLength}  ${scope(it.address)}")) }
+            link.routes.filter { it.isDefaultRoute && it.gateway != null }.forEach {
+                emit(row("gateway", "${it.gateway?.hostAddress}  (${if (it.gateway is Inet6Address) "IPv6" else "IPv4"})"))
             }
-            link.routes.forEach { route ->
-                emit(LineEvent.Output("  route     : $route"))
+            emit(row("dns", link.dnsServers.joinToString(", ") { it.hostAddress ?: "?" }.ifEmpty { "none" }))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val privateDns = when {
+                    !link.isPrivateDnsActive -> "off"
+                    link.privateDnsServerName != null -> "on (${link.privateDnsServerName})"
+                    else -> "automatic"
+                }
+                emit(row("private dns", privateDns))
             }
-            link.httpProxy?.let { emit(LineEvent.Output("  proxy     : $it")) }
+            link.domains?.takeIf { it.isNotBlank() }?.let { emit(row("search", it)) }
+            link.httpProxy?.let { emit(row("proxy", "${it.host}:${it.port}")) }
+            link.routes.forEach { emit(row("route", formatRoute(it))) }
         }
     }
 
+    private fun formatRoute(r: RouteInfo): String {
+        val dest = if (r.isDefaultRoute) "default" else r.destination.toString()
+        val via = r.gateway?.takeUnless { it.isAnyLocalAddress }?.let { " via ${it.hostAddress}" } ?: ""
+        return "$dest$via${r.`interface`?.let { " dev $it" } ?: ""}"
+    }
+
+    fun scope(addr: InetAddress): String = when {
+        addr.isLoopbackAddress -> "loopback"
+        addr.isLinkLocalAddress -> "link-local"
+        addr is Inet6Address && (addr.address[0].toInt() and 0xFE) == 0xFC -> "ULA"
+        addr is Inet4Address && addr.isSiteLocalAddress -> "private"
+        addr is Inet4Address && isCgnat(addr) -> "CGNAT"
+        else -> "global"
+    }
+
+    private fun isCgnat(a: Inet4Address): Boolean {
+        val b = a.address
+        return (b[0].toInt() and 0xFF) == 100 && (b[1].toInt() and 0xC0) == 64
+    }
+
     private fun dumpInterfaces(emit: (LineEvent) -> Unit) {
-        emit(LineEvent.Info("All interfaces:"))
-        val interfaces = NetworkInterface.getNetworkInterfaces().toList()
-        for (nif in interfaces) {
-            if (!nif.isUp && nif.interfaceAddresses.isEmpty()) continue
+        emit(LineEvent.Info("All interfaces"))
+        val interfaces = runCatching { NetworkInterface.getNetworkInterfaces()?.toList() }.getOrNull().orEmpty()
+        if (interfaces.isEmpty()) {
+            emit(LineEvent.Warn("  interface list unavailable"))
+            return
+        }
+        for (nif in interfaces.sortedBy { it.name }) {
+            val up = runCatching { nif.isUp }.getOrDefault(false)
+            if (!up && nif.interfaceAddresses.isEmpty()) continue
             val flags = buildList {
-                if (nif.isUp) add("UP")
-                if (nif.isLoopback) add("LOOPBACK")
-                if (nif.isPointToPoint) add("P2P")
-                if (nif.supportsMulticast()) add("MCAST")
+                if (up) add("UP")
+                if (runCatching { nif.isLoopback }.getOrDefault(false)) add("LOOPBACK")
+                if (runCatching { nif.isPointToPoint }.getOrDefault(false)) add("P2P")
                 if (nif.isVirtual) add("VIRTUAL")
             }.joinToString(",")
-            emit(LineEvent.Output("  ${nif.name}  [${flags}]  mtu=${runCatching { nif.mtu }.getOrDefault(-1)}"))
+            val mtu = runCatching { nif.mtu }.getOrDefault(-1)
+            emit(LineEvent.Output("  ${nif.name}  <$flags>  mtu ${if (mtu > 0) mtu else "?"}"))
             nif.interfaceAddresses.forEach { ia ->
                 val addr = ia.address
-                val label = when (addr) {
-                    is Inet4Address -> "v4"
-                    is Inet6Address -> "v6"
-                    else -> "?"
-                }
-                emit(LineEvent.Output("      $label  ${addr.hostAddress}/${ia.networkPrefixLength}"))
+                val fam = if (addr is Inet6Address) "inet6" else "inet "
+                emit(LineEvent.Output("      $fam ${addr.hostAddress?.substringBefore('%')}/${ia.networkPrefixLength}  ${scope(addr)}"))
             }
         }
     }

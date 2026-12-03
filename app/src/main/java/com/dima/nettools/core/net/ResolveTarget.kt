@@ -1,24 +1,20 @@
 package com.dima.nettools.core.net
 
 import com.dima.nettools.core.AddressFamily
-import java.net.Inet4Address
-import java.net.Inet6Address
 import java.net.InetAddress
+import java.net.UnknownHostException
 
 object ResolveTarget {
     /**
-     * Resolve a hostname or literal address to a single InetAddress honoring the requested family.
-     * Prefers IPv6 for Auto when both families are available? No — prefer the first entry the system
-     * returns, which reflects Happy Eyeballs ordering set by the kernel.
+     * Resolve a hostname or literal address to a single address of the requested family.
+     * For [AddressFamily.Auto] the first address the system returns wins (RFC 6724 ordering).
+     * Accepts bracketed IPv6 literals ("[2001:db8::1]").
      */
-    fun resolve(host: String, family: AddressFamily): InetAddress {
-        val addrs = InetAddress.getAllByName(host).toList()
-        val filtered = when (family) {
-            AddressFamily.Auto -> addrs
-            AddressFamily.V4 -> addrs.filterIsInstance<Inet4Address>()
-            AddressFamily.V6 -> addrs.filterIsInstance<Inet6Address>()
-        }
-        return filtered.firstOrNull()
-            ?: throw java.net.UnknownHostException("No ${family.label} address for $host")
+    suspend fun resolve(host: String, family: AddressFamily): InetAddress {
+        val clean = host.trim().removePrefix("[").removeSuffix("]")
+        require(clean.isNotEmpty()) { "empty host" }
+        val all = interruptibleIo(onCancel = {}) { InetAddress.getAllByName(clean).toList() }
+        return family.filter(all).firstOrNull()
+            ?: throw UnknownHostException("no ${family.label} address for $clean")
     }
 }

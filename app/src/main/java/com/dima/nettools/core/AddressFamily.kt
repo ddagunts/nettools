@@ -17,4 +17,8 @@ enum class AddressFamily(val label: String) {
 
     fun filter(addresses: List<InetAddress>): List<InetAddress> =
         addresses.filter { matches(it) }
+
+    companion object {
+        fun parse(name: String): AddressFamily? = entries.firstOrNull { it.name == name }
+    }
 }

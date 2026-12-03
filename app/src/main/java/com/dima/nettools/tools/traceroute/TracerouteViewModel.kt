@@ -1,19 +1,25 @@
 package com.dima.nettools.tools.traceroute
 
+import androidx.lifecycle.SavedStateHandle
 import com.dima.nettools.core.AddressFamily
+import com.dima.nettools.core.Tool
 import com.dima.nettools.core.ToolViewModel
 import com.dima.nettools.core.result.LineEvent
-import kotlinx.coroutines.flow.MutableStateFlow
+import com.dima.nettools.settings.AppSettings
 
-class TracerouteViewModel : ToolViewModel(toolName = "Traceroute") {
-    val host = MutableStateFlow("1.1.1.1")
-    val maxHops = MutableStateFlow("30")
-    val resolveNames = MutableStateFlow(true)
-    val family = MutableStateFlow(AddressFamily.Auto)
+class TracerouteViewModel(state: SavedStateHandle) : ToolViewModel(Tool.Traceroute, state) {
+    val host = state.getMutableStateFlow("host", "")
+    val maxHops = state.getMutableStateFlow("maxHops", "30")
+    val resolveNames = state.getMutableStateFlow("resolveNames", true)
+    val family = state.getMutableStateFlow("family", AddressFamily.Auto)
 
-    fun runTrace() {
-        val h = host.value.trim().ifEmpty { return }
-        run(target = h, summary = "traceroute $h")
+    override fun canRun() = host.value.isNotBlank()
+    override fun targetLabel() = host.value.trim()
+    override fun summaryLabel() = "traceroute ${host.value.trim()} (${family.value.label})"
+    override fun favoriteLabel() = "traceroute ${host.value.trim()}"
+
+    override fun applySettings(settings: AppSettings) {
+        family.value = settings.defaultFamily
     }
 
     override suspend fun execute(emit: (LineEvent) -> Unit) {
@@ -39,8 +45,6 @@ class TracerouteViewModel : ToolViewModel(toolName = "Traceroute") {
         params["host"]?.let { host.value = it }
         params["maxHops"]?.let { maxHops.value = it }
         params["resolveNames"]?.let { resolveNames.value = it.toBoolean() }
-        params["family"]?.let { runCatching { AddressFamily.valueOf(it) }.getOrNull()?.also { f -> family.value = f } }
+        params["family"]?.let { AddressFamily.parse(it)?.let { f -> family.value = f } }
     }
-
-    override fun favoriteLabel(): String = "traceroute ${host.value}".trim()
 }

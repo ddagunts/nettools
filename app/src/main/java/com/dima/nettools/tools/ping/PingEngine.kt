@@ -2,187 +2,143 @@ package com.dima.nettools.tools.ping
 
 import android.media.AudioManager
 import android.media.ToneGenerator
-import android.os.Process
-import android.system.ErrnoException
-import android.system.Os
-import android.system.OsConstants
-import android.system.StructTimeval
 import com.dima.nettools.core.AddressFamily
+import com.dima.nettools.core.fmt
+import com.dima.nettools.core.net.IcmpSocket
 import com.dima.nettools.core.net.ResolveTarget
+import com.dima.nettools.core.net.SystemPing
 import com.dima.nettools.core.result.LineEvent
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
-import java.io.FileDescriptor
 import java.net.Inet6Address
 import java.net.InetAddress
-import java.net.InetSocketAddress
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 data class PingInput(
     val target: String,
     val count: Int = 5,
-    val packetSizeBytes: Int = 56,
-    val intervalSeconds: Double = 1.0,
-    val timeoutSeconds: Int = 5,
+    val payloadBytes: Int = 56,
+    val intervalMs: Long = 1000,
+    val timeoutMs: Long = 2000,
     val family: AddressFamily = AddressFamily.Auto,
     val audibleReply: Boolean = false,
     val audibleTimeout: Boolean = false,
 )
 
+/** Round-trip statistics in the same shape iputils prints. */
+data class PingStats(val sent: Int, val received: Int, val rttsMs: List<Double>) {
+    val lossPercent: Int get() = if (sent == 0) 0 else ((sent - received) * 100.0 / sent).roundToInt()
+    val min: Double? get() = rttsMs.minOrNull()
+    val max: Double? get() = rttsMs.maxOrNull()
+    val avg: Double? get() = if (rttsMs.isEmpty()) null else rttsMs.average()
+    val mdev: Double?
+        get() = avg?.let { a -> sqrt(rttsMs.sumOf { (it - a) * (it - a) } / rttsMs.size) }
+
+    fun lines(target: String): List<String> = buildList {
+        add("--- $target ping statistics ---")
+        add("$sent packets transmitted, $received received, $lossPercent% packet loss")
+        if (rttsMs.isNotEmpty()) {
+            add(fmt("rtt min/avg/max/mdev = %.3f/%.3f/%.3f/%.3f ms", min, avg, max, mdev))
+        }
+    }
+}
+
 object PingEngine {
 
-    private const val ICMP_ECHO_REQUEST_V4 = 8
-    private const val ICMP_ECHO_REPLY_V4 = 0
-    private const val ICMP_ECHO_REQUEST_V6 = 128
-    private const val ICMP_ECHO_REPLY_V6 = 129
-
-    suspend fun run(input: PingInput, emit: (LineEvent) -> Unit) = withContext(Dispatchers.IO) {
+    suspend fun run(input: PingInput, emit: (LineEvent) -> Unit) {
         val addr = ResolveTarget.resolve(input.target, input.family)
-        val isV6 = addr is Inet6Address
-        val af = if (isV6) OsConstants.AF_INET6 else OsConstants.AF_INET
-        val proto = if (isV6) OsConstants.IPPROTO_ICMPV6 else OsConstants.IPPROTO_ICMP
-        val echoRequest = if (isV6) ICMP_ECHO_REQUEST_V6 else ICMP_ECHO_REQUEST_V4
-        val echoReply = if (isV6) ICMP_ECHO_REPLY_V6 else ICMP_ECHO_REPLY_V4
-
-        val payloadSize = input.packetSizeBytes.coerceIn(0, 1400)
-        emit(LineEvent.Info("PING ${input.target} (${addr.hostAddress}) ${payloadSize}(${payloadSize + 8}) bytes of data."))
-
-        val fd: FileDescriptor = try {
-            Os.socket(af, OsConstants.SOCK_DGRAM, proto)
-        } catch (e: ErrnoException) {
-            emit(LineEvent.Err("Unable to open unprivileged ICMP socket (${errnoName(e)})."))
-            emit(LineEvent.Info("This device's kernel disallows IPPROTO_ICMP datagram sockets for apps."))
-            return@withContext
+        val payloadSize = input.payloadBytes.coerceIn(0, 1400)
+        val socket = IcmpSocket.openFor(addr)
+        if (socket == null) {
+            emit(LineEvent.Info("Unprivileged ICMP sockets are blocked on this device; using the system ping."))
+            runSystemPing(input, addr, payloadSize, emit)
+            return
         }
-
-        val timeoutMs = (input.timeoutSeconds * 1000L).coerceAtLeast(100L)
-        val intervalMs = (input.intervalSeconds * 1000).roundToInt().coerceAtLeast(0)
+        emit(LineEvent.Info("PING ${input.target} (${addr.hostAddress}) $payloadSize(${payloadSize + 8}) bytes of data."))
 
         val rtts = mutableListOf<Double>()
         var sent = 0
-        var received = 0
-        val identifier = (Process.myPid() and 0xFFFF)
-
         val tone = if (input.audibleReply || input.audibleTimeout) {
-            runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 100) }
-                .onFailure { emit(LineEvent.Warn("audio: ToneGenerator unavailable (${it.message})")) }
-                .getOrNull()
+            try {
+                ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80)
+            } catch (e: RuntimeException) {
+                emit(LineEvent.Warn("audio unavailable: ${e.message}"))
+                null
+            }
         } else null
 
         try {
-            Os.setsockoptTimeval(
-                fd, OsConstants.SOL_SOCKET, OsConstants.SO_RCVTIMEO,
-                StructTimeval.fromMillis(timeoutMs),
-            )
-
+            val payload = ByteArray(payloadSize) { (0x10 + (it and 0x3F)).toByte() }
+            val buffer = ByteArray(2048)
             for (seq in 1..input.count) {
-                val payload = buildPayload(payloadSize)
-                val packet = buildEcho(echoRequest, identifier, seq, payload)
+                val packet = IcmpSocket.buildEcho(socket.echoRequestType, seq, payload)
                 val sentAt = System.nanoTime()
                 sent++
-
                 try {
-                    Os.sendto(fd, packet, 0, packet.size, 0, addr, 0)
-                } catch (e: ErrnoException) {
-                    emit(LineEvent.Warn("seq=$seq send failed: ${errnoName(e)}"))
-                    if (seq < input.count && intervalMs > 0) delay(intervalMs.toLong())
+                    socket.send(packet, addr)
+                } catch (e: android.system.ErrnoException) {
+                    emit(LineEvent.Warn("icmp_seq=$seq send failed: ${e.message}"))
+                    if (seq < input.count) delay(input.intervalMs)
                     continue
                 }
 
-                val deadline = sentAt + timeoutMs * 1_000_000L
                 var matched = false
-
-                // Drain until we match our seq or time out. Multiple Echo Replies may be queued
-                // on the socket if earlier probes' replies arrived after their timeout window.
-                while (System.nanoTime() < deadline && !matched) {
-                    val remainingMs = ((deadline - System.nanoTime()) / 1_000_000L).coerceAtLeast(1L)
-                    runCatching {
-                        Os.setsockoptTimeval(
-                            fd, OsConstants.SOL_SOCKET, OsConstants.SO_RCVTIMEO,
-                            StructTimeval.fromMillis(remainingMs),
-                        )
-                    }
-
-                    val buf = ByteArray(2048)
-                    val src = InetSocketAddress(0)
-                    val n = try {
-                        Os.recvfrom(fd, buf, 0, buf.size, 0, src)
-                    } catch (e: ErrnoException) {
-                        break // EAGAIN / timeout
-                    }
-                    if (n < 8) continue
-
-                    val replyType = buf[0].toInt() and 0xFF
-                    // Unprivileged ICMP sockets deliver the ICMP header starting at buf[0].
-                    // The kernel rewrites our identifier to a kernel-chosen one, so we trust the
-                    // sequence number at offset 6..7 to correlate.
-                    val replySeq = ((buf[6].toInt() and 0xFF) shl 8) or (buf[7].toInt() and 0xFF)
-
-                    if (replyType == echoReply && replySeq == seq) {
-                        val elapsed = (System.nanoTime() - sentAt) / 1_000_000.0
-                        rtts += elapsed
-                        received++
-                        val ip = src.address?.hostAddress ?: addr.hostAddress
-                        emit(LineEvent.Output(
-                            "${n} bytes from $ip: icmp_seq=$seq time=${"%.2f".format(elapsed)} ms"
-                        ))
+                val deadline = sentAt + input.timeoutMs * 1_000_000L
+                while (!matched) {
+                    val remaining = (deadline - System.nanoTime()) / 1_000_000L
+                    if (remaining <= 0) break
+                    val got = socket.receive(buffer, remaining) ?: break
+                    if (got.length < 8) continue
+                    val type = buffer[0].toInt() and 0xFF
+                    // Replies to earlier, timed-out probes may still be queued: match on sequence.
+                    if (type == socket.echoReplyType && IcmpSocket.sequenceOf(buffer) == seq) {
+                        val rtt = (got.atNanos - sentAt) / 1_000_000.0
+                        rtts += rtt
+                        val from = got.from?.hostAddress ?: addr.hostAddress
+                        emit(LineEvent.Output(fmt("%d bytes from %s: icmp_seq=%d time=%.2f ms", got.length, from, seq, rtt)))
                         if (input.audibleReply) tone?.startTone(ToneGenerator.TONE_PROP_BEEP, 80)
                         matched = true
                     }
-                    // Anything else: stale reply or error reply — keep draining until deadline.
                 }
-
                 if (!matched) {
-                    emit(LineEvent.Warn("seq=$seq timeout"))
+                    emit(LineEvent.Warn("icmp_seq=$seq timeout"))
                     if (input.audibleTimeout) tone?.startTone(ToneGenerator.TONE_PROP_NACK, 350)
                 }
-
-                if (seq < input.count && intervalMs > 0) delay(intervalMs.toLong())
+                if (seq < input.count) {
+                    val wait = input.intervalMs - (System.nanoTime() - sentAt) / 1_000_000L
+                    if (wait > 0) delay(wait)
+                }
             }
         } finally {
-            runCatching { Os.close(fd) }
+            socket.close()
             tone?.release()
         }
 
+        val stats = PingStats(sent, rtts.size, rtts)
         emit(LineEvent.Info(""))
-        emit(LineEvent.Info("--- ${input.target} ping statistics ---"))
-        val loss = if (sent == 0) 0 else ((sent - received) * 100.0 / sent).roundToInt()
-        emit(LineEvent.Info("$sent packets transmitted, $received received, $loss% packet loss"))
-        if (rtts.isNotEmpty()) {
-            val min = rtts.min()
-            val max = rtts.max()
-            val avg = rtts.average()
-            val variance = rtts.map { (it - avg) * (it - avg) }.average()
-            val mdev = sqrt(variance)
-            emit(LineEvent.Info(
-                "rtt min/avg/max/mdev = %.2f/%.2f/%.2f/%.2f ms".format(min, avg, max, mdev)
-            ))
+        stats.lines(input.target).forEach { emit(LineEvent.Info(it)) }
+        emit(LineEvent.Done(if (stats.received > 0) "done" else "no replies"))
+    }
+
+    private suspend fun runSystemPing(input: PingInput, addr: InetAddress, payloadSize: Int, emit: (LineEvent) -> Unit) {
+        val v6 = addr is Inet6Address
+        val bin = SystemPing.binary(v6) ?: run {
+            emit(LineEvent.Err("No ping binary found on this device."))
+            return
         }
-        emit(LineEvent.Done("done"))
+        val args = listOf(
+            bin, "-n",
+            "-c", input.count.toString(),
+            "-i", fmt("%.1f", (input.intervalMs / 1000.0).coerceAtLeast(0.2)),
+            "-W", ((input.timeoutMs + 999) / 1000).coerceAtLeast(1).toString(),
+            "-s", payloadSize.toString(),
+            addr.hostAddress ?: input.target,
+        )
+        var statsSection = false
+        val exit = SystemPing.run(args) { line, _ ->
+            if (line.startsWith("---")) statsSection = true
+            emit(if (statsSection || line.startsWith("PING")) LineEvent.Info(line) else LineEvent.Output(line))
+        }
+        emit(if (exit == 0) LineEvent.Done("done") else LineEvent.Done("no replies"))
     }
-
-    private fun buildPayload(size: Int): ByteArray {
-        val out = ByteArray(size)
-        // Timestamp-like pattern helps when reading packet dumps; kernel doesn't care.
-        for (i in out.indices) out[i] = (0x10 + (i and 0x3F)).toByte()
-        return out
-    }
-
-    private fun buildEcho(type: Int, id: Int, seq: Int, payload: ByteArray): ByteArray {
-        val buf = ByteArray(8 + payload.size)
-        buf[0] = type.toByte()
-        buf[1] = 0
-        // checksum [2..3] — kernel computes for IPPROTO_ICMP/IPPROTO_ICMPV6 DGRAM sockets
-        buf[4] = (id ushr 8).toByte()
-        buf[5] = (id and 0xFF).toByte()
-        buf[6] = (seq ushr 8).toByte()
-        buf[7] = (seq and 0xFF).toByte()
-        payload.copyInto(buf, 8)
-        return buf
-    }
-
-    private fun errnoName(e: ErrnoException): String =
-        runCatching { OsConstants.errnoName(e.errno) }.getOrDefault(e.errno.toString())
 }

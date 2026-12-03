@@ -1,19 +1,36 @@
 package com.dima.nettools.core
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dima.nettools.AppContainer
 import com.dima.nettools.core.result.LineEvent
-import com.dima.nettools.history.FavoritesRepository
+import com.dima.nettools.settings.AppSettings
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import timber.log.Timber
 
-abstract class ToolViewModel(val toolName: String) : ViewModel() {
+/**
+ * Base class for every tool screen.
+ *
+ * - Inputs live in [state] (SavedStateHandle), so they survive process death.
+ * - On first creation, inputs are seeded from Settings, then from a favorite or history entry
+ *   passed as navigation arguments (see [Tool.destination]).
+ * - [running] stays true until the run has fully ended, so a new run can never overlap an old one.
+ */
+abstract class ToolViewModel(val tool: Tool, protected val state: SavedStateHandle) : ViewModel() {
 
     private val _lines = MutableStateFlow<List<LineEvent>>(emptyList())
     val lines: StateFlow<List<LineEvent>> = _lines.asStateFlow()
@@ -21,31 +38,66 @@ abstract class ToolViewModel(val toolName: String) : ViewModel() {
     private val _running = MutableStateFlow(false)
     val running: StateFlow<Boolean> = _running.asStateFlow()
 
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    /** One-off user-facing messages (e.g. "Saved to Favorites"), shown as snackbars. */
+    val messages: SharedFlow<String> = _messages.asSharedFlow()
+
     private var job: Job? = null
+    private var truncated = false
 
     init {
-        // Apply a pending favorite if it targets this tool.
-        val pending = AppContainer.pendingFavorite.value
-        if (pending != null && pending.tool == toolName) {
-            runCatching { restoreParams(FavoritesRepository.parseParams(pending.paramsJson)) }
-            AppContainer.pendingFavorite.value = null
-        }
+        // Dispatched (not Main.immediate): this runs from the base-class constructor, and must wait
+        // until the subclass has initialized its input fields.
+        viewModelScope.launch(Dispatchers.Main) { initialize() }
     }
 
-    fun run(target: String, summary: String = target) {
-        if (_running.value) return
+    private suspend fun initialize() {
+        if (state.get<Boolean>(KEY_INITIALIZED) == true) return // restored after process death
+        state[KEY_INITIALIZED] = true
+
+        try {
+            applySettings(AppContainer.settings.state.first())
+        } catch (e: Exception) {
+            Timber.w(e, "could not load settings")
+        }
+
+        val favoriteId = state.get<Long>(Tool.ARG_FAV) ?: -1L
+        val historyId = state.get<Long>(Tool.ARG_HIST) ?: -1L
+        val paramsJson = when {
+            favoriteId > 0 -> AppContainer.favoritesRepository.get(favoriteId)?.paramsJson
+            historyId > 0 -> AppContainer.historyRepository.get(historyId)?.paramsJson
+            else -> null
+        }
+        if (paramsJson != null) restoreParams(ParamsCodec.decode(paramsJson))
+        if (state.get<Boolean>(Tool.ARG_AUTORUN) == true) start()
+    }
+
+    /** Starts a run. Ignored while a previous run is still winding down. */
+    fun start() {
+        if (job?.isActive == true || !canRun()) return
+        val params = captureParams()
+        val target = targetLabel()
+        val summary = summaryLabel()
         _lines.value = emptyList()
+        truncated = false
         _running.value = true
-        job = viewModelScope.launch(Dispatchers.IO) {
+        job = viewModelScope.launch {
             try {
-                execute { emit(it) }
+                execute(::emit)
+            } catch (e: CancellationException) {
+                emit(LineEvent.Warn("stopped"))
+                throw e
             } catch (e: Exception) {
-                emit(LineEvent.Err("error: ${e.message ?: e.javaClass.simpleName}"))
+                Timber.w(e, "%s failed", tool.key)
+                emit(LineEvent.Err(describeError(e)))
             } finally {
-                _running.value = false
-                val snapshot = _lines.value
-                runCatching {
-                    AppContainer.historyRepository.record(toolName, target, summary, snapshot)
+                withContext(NonCancellable) {
+                    try {
+                        AppContainer.historyRepository.record(tool, target, summary, params, _lines.value)
+                    } catch (e: Exception) {
+                        Timber.w(e, "could not record history")
+                    }
+                    _running.value = false
                 }
             }
         }
@@ -53,8 +105,6 @@ abstract class ToolViewModel(val toolName: String) : ViewModel() {
 
     fun stop() {
         job?.cancel()
-        job = null
-        _running.value = false
     }
 
     fun clear() {
@@ -63,27 +113,64 @@ abstract class ToolViewModel(val toolName: String) : ViewModel() {
     }
 
     protected fun emit(line: LineEvent) {
-        _lines.update { it + line }
+        _lines.update { current ->
+            when {
+                current.size < MAX_LINES -> current + line
+                truncated -> current
+                else -> {
+                    truncated = true
+                    current + LineEvent.Warn("output truncated at $MAX_LINES lines")
+                }
+            }
+        }
+    }
+
+    protected fun message(text: String) {
+        _messages.tryEmit(text)
     }
 
     protected abstract suspend fun execute(emit: (LineEvent) -> Unit)
 
+    /** Whether the current inputs are complete enough to run. */
+    open fun canRun(): Boolean = true
+
+    /** Short label for the history list, e.g. "8.8.8.8". */
+    abstract fun targetLabel(): String
+
+    /** Command-like summary for the history list, e.g. "ping 8.8.8.8 (IPv4)". */
+    open fun summaryLabel(): String = targetLabel()
+
+    /** Seed inputs from the user's defaults. Called once, before any favorite/history params. */
+    protected open fun applySettings(settings: AppSettings) {}
+
     /* ---------- favorites ---------- */
 
-    /** Snapshot current inputs so they can be restored later. Tools with no meaningful inputs return empty. */
+    /** Snapshot current inputs so they can be restored later. */
     open fun captureParams(): Map<String, String> = emptyMap()
 
     /** Restore inputs from a previously captured snapshot. */
     open fun restoreParams(params: Map<String, String>) {}
 
-    /** Human-readable label shown in Favorites list. Override for tool-specific defaults. */
-    open fun favoriteLabel(): String = toolName
+    /** Human-readable label shown in the Favorites list. */
+    open fun favoriteLabel(): String = summaryLabel()
 
     fun saveAsFavorite() {
         val params = captureParams()
         val label = favoriteLabel()
-        viewModelScope.launch(Dispatchers.IO) {
-            AppContainer.favoritesRepository.save(toolName, label, params)
+        viewModelScope.launch {
+            val added = try {
+                AppContainer.favoritesRepository.saveIfNew(tool, label, params)
+            } catch (e: Exception) {
+                Timber.w(e, "could not save favorite")
+                message("Could not save favorite")
+                return@launch
+            }
+            message(if (added) "Saved to Favorites" else "Already in Favorites")
         }
+    }
+
+    companion object {
+        const val MAX_LINES = 10_000
+        private const val KEY_INITIALIZED = "__initialized"
     }
 }

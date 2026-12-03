@@ -1,92 +1,49 @@
 package com.dima.nettools.tools.http
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dima.nettools.ui.common.AddressFamilySelector
+import com.dima.nettools.ui.common.BoundTextField
+import com.dima.nettools.ui.common.LabeledSwitch
 import com.dima.nettools.ui.common.ToolScaffold
 
-private val methods = listOf("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
-
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HttpScreen(onBack: () -> Unit, vm: HttpViewModel = viewModel()) {
-    val url by vm.url.collectAsState()
-    val method by vm.method.collectAsState()
-    val headers by vm.headers.collectAsState()
-    val body by vm.body.collectAsState()
-    val family by vm.family.collectAsState()
-    val follow by vm.followRedirects.collectAsState()
-    val lines by vm.lines.collectAsState()
-    val running by vm.running.collectAsState()
+    val url by vm.url.collectAsStateWithLifecycle()
+    val method by vm.method.collectAsStateWithLifecycle()
+    val family by vm.family.collectAsStateWithLifecycle()
+    val follow by vm.followRedirects.collectAsStateWithLifecycle()
 
-    ToolScaffold(
-        title = "HTTP",
-        onBack = onBack,
-        isRunning = running,
-        canRun = url.isNotBlank(),
-        onRun = { vm.runRequest() },
-        onStop = { vm.stop() },
-        onClear = { vm.clear() },
-        onSaveFavorite = { vm.saveAsFavorite() },
-        lines = lines,
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = url,
-                onValueChange = { vm.url.value = it },
-                label = { Text("URL") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-            )
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(methods) { m ->
-                    FilterChip(
-                        selected = method == m,
-                        onClick = { vm.method.value = m },
-                        label = { Text(m) },
-                    )
-                }
-            }
-            OutlinedTextField(
-                value = headers,
-                onValueChange = { vm.headers.value = it },
-                label = { Text("Headers (one per line, Name: Value)") },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 2,
-                maxLines = 5,
-            )
-            if (method !in listOf("GET", "HEAD", "DELETE")) {
-                OutlinedTextField(
-                    value = body,
-                    onValueChange = { vm.body.value = it },
-                    label = { Text("Body") },
-                    modifier = Modifier.fillMaxWidth(),
-                    minLines = 2,
-                    maxLines = 6,
-                )
-            }
-            AddressFamilySelector(selected = family, onSelect = { vm.family.value = it })
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Switch(checked = follow, onCheckedChange = { vm.followRedirects.value = it })
-                Text("Follow redirects")
+    ToolScaffold(vm = vm, onBack = onBack, canRun = url.isNotBlank()) {
+        BoundTextField(vm.url, label = "URL", placeholder = "https://example.com/", onDone = vm::start)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            HttpEngine.methods.forEach { m ->
+                FilterChip(selected = method == m, onClick = { vm.method.value = m }, label = { Text(m) })
             }
         }
+        BoundTextField(
+            vm.headers,
+            label = "Headers",
+            placeholder = "Name: Value (one per line)",
+            singleLine = false,
+            minLines = 2,
+            maxLines = 6,
+            keyboardType = KeyboardType.Ascii,
+        )
+        if (method !in listOf("GET", "HEAD")) {
+            BoundTextField(vm.body, label = "Body", singleLine = false, minLines = 3, maxLines = 10, keyboardType = KeyboardType.Ascii)
+        }
+        AddressFamilySelector(selected = family, onSelect = { vm.family.value = it })
+        LabeledSwitch(follow, { vm.followRedirects.value = it }, "Follow redirects")
     }
 }

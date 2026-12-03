@@ -1,5 +1,7 @@
 package com.dima.nettools.ui.screens
 
+import com.dima.nettools.core.Tool
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,7 +47,7 @@ private enum class Category(val tint: Color) {
 }
 
 private data class ToolEntry(
-    val route: String,
+    val tool: Tool,
     val label: String,
     val subtitle: String,
     val icon: ImageVector,
@@ -53,19 +55,18 @@ private data class ToolEntry(
 )
 
 private val tools = listOf(
-    ToolEntry("tool/ping", "Ping", "ICMP echo, RTT and loss", Icons.Outlined.NetworkPing, Category.Probe),
-    ToolEntry("tool/traceroute", "Traceroute", "Hop-by-hop path probe", Icons.Outlined.Route, Category.Probe),
-    ToolEntry("tool/port", "Port check", "TCP connect, open/closed/filtered", Icons.Outlined.SettingsEthernet, Category.Probe),
-    ToolEntry("tool/dns", "DNS", "A / AAAA / MX / TXT / …", Icons.Outlined.Dns, Category.Resolve),
-    ToolEntry("tool/whois", "Whois", "Domain, IP and ASN lookups", Icons.Outlined.TravelExplore, Category.Resolve),
-    ToolEntry("tool/http", "HTTP", "Request, timing and TLS", Icons.Outlined.Language, Category.Inspect),
-    ToolEntry("tool/myip", "My IP", "Public IPv4 and IPv6", Icons.Outlined.Public, Category.Inspect),
-    ToolEntry("tool/netinfo", "Network info", "Interfaces, routes, DNS", Icons.Outlined.Lan, Category.Inspect),
+    ToolEntry(Tool.Ping, "Ping", "ICMP echo, RTT and loss", Icons.Outlined.NetworkPing, Category.Probe),
+    ToolEntry(Tool.Traceroute, "Traceroute", "Hop-by-hop path probe", Icons.Outlined.Route, Category.Probe),
+    ToolEntry(Tool.Port, "Port check", "TCP connect, open/closed/filtered", Icons.Outlined.SettingsEthernet, Category.Probe),
+    ToolEntry(Tool.Dns, "DNS", "A / AAAA / MX / TXT / …", Icons.Outlined.Dns, Category.Resolve),
+    ToolEntry(Tool.Whois, "Whois", "Domain, IP and ASN lookups", Icons.Outlined.TravelExplore, Category.Resolve),
+    ToolEntry(Tool.Http, "HTTP", "Request, timing and TLS", Icons.Outlined.Language, Category.Inspect),
+    ToolEntry(Tool.MyIp, "My IP", "Public IPv4 and IPv6", Icons.Outlined.Public, Category.Inspect),
+    ToolEntry(Tool.NetInfo, "Network info", "Interfaces, routes, DNS", Icons.Outlined.Lan, Category.Inspect),
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ToolsHomeScreen(onPick: (String) -> Unit) {
+fun ToolsHomeScreen(onPick: (Tool) -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -95,8 +96,8 @@ fun ToolsHomeScreen(onPick: (String) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(tools, key = { it.route }) { tool ->
-                ToolCard(tool, onPick = { onPick(tool.route) })
+            items(tools, key = { it.tool.key }) { tool ->
+                ToolCard(tool, onPick = { onPick(tool.tool) })
             }
         }
     }

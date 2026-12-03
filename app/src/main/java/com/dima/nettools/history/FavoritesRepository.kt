@@ -1,7 +1,8 @@
 package com.dima.nettools.history
 
+import com.dima.nettools.core.ParamsCodec
+import com.dima.nettools.core.Tool
 import kotlinx.coroutines.flow.Flow
-import org.json.JSONObject
 
 class FavoritesRepository(private val dao: FavoritesDao) {
 
@@ -9,29 +10,25 @@ class FavoritesRepository(private val dao: FavoritesDao) {
 
     suspend fun get(id: Long): FavoriteEntity? = dao.get(id)
 
-    suspend fun save(tool: String, label: String, params: Map<String, String>): Long {
-        val json = JSONObject().apply {
-            params.forEach { (k, v) -> put(k, v) }
-        }.toString()
-        return dao.insert(
+    /** Saves a favorite unless an identical one (same tool + inputs) exists. Returns true if added. */
+    suspend fun saveIfNew(tool: Tool, label: String, params: Map<String, String>): Boolean {
+        val json = ParamsCodec.encode(params.toSortedMap())
+        if (dao.countMatching(tool.key, json) > 0) return false
+        dao.insert(
             FavoriteEntity(
-                tool = tool,
+                tool = tool.key,
                 label = label,
                 paramsJson = json,
                 createdAt = System.currentTimeMillis(),
             )
         )
+        return true
     }
 
     suspend fun delete(id: Long) = dao.delete(id)
 
-    companion object {
-        fun parseParams(json: String): Map<String, String> {
-            if (json.isBlank()) return emptyMap()
-            val obj = JSONObject(json)
-            val out = mutableMapOf<String, String>()
-            obj.keys().forEach { key -> out[key] = obj.optString(key, "") }
-            return out
-        }
+    /** Re-inserts a deleted favorite (undo). */
+    suspend fun restore(entity: FavoriteEntity) {
+        dao.insert(entity)
     }
 }

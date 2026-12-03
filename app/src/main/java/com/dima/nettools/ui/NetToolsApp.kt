@@ -1,5 +1,7 @@
 package com.dima.nettools.ui
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Build
@@ -17,10 +19,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.dima.nettools.core.Tool
 import com.dima.nettools.tools.dns.DnsScreen
 import com.dima.nettools.tools.http.HttpScreen
 import com.dima.nettools.tools.myip.MyIpScreen
@@ -30,6 +35,7 @@ import com.dima.nettools.tools.port.PortScreen
 import com.dima.nettools.tools.traceroute.TracerouteScreen
 import com.dima.nettools.tools.whois.WhoisScreen
 import com.dima.nettools.ui.screens.FavoritesScreen
+import com.dima.nettools.ui.screens.HistoryDetailScreen
 import com.dima.nettools.ui.screens.HistoryScreen
 import com.dima.nettools.ui.screens.SettingsScreen
 import com.dima.nettools.ui.screens.ToolsHomeScreen
@@ -49,6 +55,8 @@ fun NetToolsApp() {
     val backStack by nav.currentBackStackEntryAsState()
 
     Scaffold(
+        // Each screen draws its own top bar (and status-bar inset); this Scaffold only owns the bottom bar.
+        contentWindowInsets = WindowInsets(0),
         bottomBar = {
             NavigationBar {
                 topDestinations.forEach { dest ->
@@ -62,7 +70,7 @@ fun NetToolsApp() {
                                 restoreState = true
                             }
                         },
-                        icon = { Icon(dest.icon, contentDescription = dest.label) },
+                        icon = { Icon(dest.icon, contentDescription = null) },
                         label = { Text(dest.label) },
                     )
                 }
@@ -72,23 +80,57 @@ fun NetToolsApp() {
         NavHost(
             navController = nav,
             startDestination = TopDest.Tools.route,
-            modifier = Modifier.padding(padding),
+            modifier = Modifier
+                .padding(padding)
+                .consumeWindowInsets(padding),
         ) {
             composable(TopDest.Tools.route) {
-                ToolsHomeScreen(onPick = { nav.navigate(it) })
+                ToolsHomeScreen(onPick = { nav.navigate(it.destination()) })
             }
-            composable(TopDest.History.route) { HistoryScreen(onOpen = { nav.navigate(it) }) }
-            composable(TopDest.Favorites.route) { FavoritesScreen(onOpen = { nav.navigate(it) }) }
+            composable(TopDest.History.route) {
+                HistoryScreen(onOpen = { id -> nav.navigate("history/$id") })
+            }
+            composable(
+                "history/{id}",
+                arguments = listOf(navArgument("id") { type = NavType.LongType }),
+            ) { entry ->
+                HistoryDetailScreen(
+                    id = entry.arguments?.getLong("id") ?: -1L,
+                    onBack = { nav.popBackStack() },
+                    onRunAgain = { tool, id, autorun -> nav.navigate(tool.destination(historyId = id, autorun = autorun)) },
+                )
+            }
+            composable(TopDest.Favorites.route) {
+                FavoritesScreen(
+                    onOpen = { tool, id, autorun -> nav.navigate(tool.destination(favoriteId = id, autorun = autorun)) },
+                )
+            }
             composable(TopDest.Settings.route) { SettingsScreen() }
 
-            composable("tool/ping") { PingScreen(onBack = { nav.popBackStack() }) }
-            composable("tool/traceroute") { TracerouteScreen(onBack = { nav.popBackStack() }) }
-            composable("tool/dns") { DnsScreen(onBack = { nav.popBackStack() }) }
-            composable("tool/whois") { WhoisScreen(onBack = { nav.popBackStack() }) }
-            composable("tool/http") { HttpScreen(onBack = { nav.popBackStack() }) }
-            composable("tool/port") { PortScreen(onBack = { nav.popBackStack() }) }
-            composable("tool/myip") { MyIpScreen(onBack = { nav.popBackStack() }) }
-            composable("tool/netinfo") { NetInfoScreen(onBack = { nav.popBackStack() }) }
+            Tool.entries.forEach { tool ->
+                composable(
+                    tool.routePattern,
+                    arguments = listOf(
+                        navArgument(Tool.ARG_FAV) { type = NavType.LongType; defaultValue = -1L },
+                        navArgument(Tool.ARG_HIST) { type = NavType.LongType; defaultValue = -1L },
+                        navArgument(Tool.ARG_AUTORUN) { type = NavType.BoolType; defaultValue = false },
+                    ),
+                ) {
+                    ToolScreen(tool, onBack = { nav.popBackStack() })
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun ToolScreen(tool: Tool, onBack: () -> Unit) = when (tool) {
+    Tool.Ping -> PingScreen(onBack)
+    Tool.Traceroute -> TracerouteScreen(onBack)
+    Tool.Dns -> DnsScreen(onBack)
+    Tool.Whois -> WhoisScreen(onBack)
+    Tool.Http -> HttpScreen(onBack)
+    Tool.Port -> PortScreen(onBack)
+    Tool.MyIp -> MyIpScreen(onBack)
+    Tool.NetInfo -> NetInfoScreen(onBack)
 }

@@ -1,148 +1,125 @@
 package com.dima.nettools.tools.traceroute
 
-import android.os.Process
-import android.system.ErrnoException
-import android.system.Os
-import android.system.OsConstants
-import android.system.StructTimeval
 import com.dima.nettools.core.AddressFamily
+import com.dima.nettools.core.fmt
 import com.dima.nettools.core.net.ResolveTarget
+import com.dima.nettools.core.net.SystemPing
 import com.dima.nettools.core.result.LineEvent
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.io.FileDescriptor
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import java.net.Inet6Address
 import java.net.InetAddress
-import java.net.InetSocketAddress
 
 data class TracerouteInput(
     val host: String,
     val maxHops: Int = 30,
     val probesPerHop: Int = 3,
-    val timeoutMs: Int = 2000,
+    val timeoutSeconds: Int = 2,
     val resolveNames: Boolean = true,
     val family: AddressFamily = AddressFamily.Auto,
 )
 
+/**
+ * Traceroute built on the device's `ping` binary: one `ping -c 1 -t <ttl>` per probe.
+ *
+ * Apps can't read ICMP "Time to live exceeded" errors from an unprivileged socket, but the system
+ * ping can. Times for intermediate hops are measured around the ping process (minus a calibrated
+ * process start-up overhead) and are marked "~"; times from the destination come from ping itself.
+ */
 object TracerouteEngine {
 
-    suspend fun run(input: TracerouteInput, emit: (LineEvent) -> Unit) = withContext(Dispatchers.IO) {
+    private data class Probe(val from: String?, val rttMs: Double?, val approximate: Boolean, val reached: Boolean, val annotation: String?)
+
+    suspend fun run(input: TracerouteInput, emit: (LineEvent) -> Unit) = coroutineScope {
         val target = ResolveTarget.resolve(input.host, input.family)
-        val isV6 = target is Inet6Address
-        val family = if (isV6) OsConstants.AF_INET6 else OsConstants.AF_INET
-        val proto = if (isV6) OsConstants.IPPROTO_ICMPV6 else OsConstants.IPPROTO_ICMP
-        val ttlOptLevel = if (isV6) OsConstants.IPPROTO_IPV6 else OsConstants.IPPROTO_IP
-        // IPV6_UNICAST_HOPS is the IPv6 equivalent of IP_TTL.
-        val ttlOptName = if (isV6) ipv6UnicastHops() else OsConstants.IP_TTL
-        val echoRequestType: Int = if (isV6) 128 else 8
-        val echoReplyType: Int = if (isV6) 129 else 0
-        val timeExceededType: Int = if (isV6) 3 else 11
-
-        emit(LineEvent.Info("traceroute to ${input.host} (${target.hostAddress}), ${input.maxHops} hops max"))
-
-        val fd: FileDescriptor = try {
-            Os.socket(family, OsConstants.SOCK_DGRAM, proto)
-        } catch (e: ErrnoException) {
-            emit(LineEvent.Err("Unprivileged ICMP socket not permitted on this device (${errnoName(e)})."))
-            emit(LineEvent.Info("Traceroute requires ICMP socket support. Try ping instead."))
-            return@withContext
+        val v6 = target is Inet6Address
+        val bin = SystemPing.binary(v6)
+        if (bin == null) {
+            emit(LineEvent.Err("No ${if (v6) "ping6" else "ping"} binary found on this device; traceroute is unavailable."))
+            return@coroutineScope
         }
+        val targetIp = target.hostAddress ?: input.host
+        emit(LineEvent.Info("traceroute to ${input.host} ($targetIp), ${input.maxHops} hops max"))
 
-        try {
-            Os.setsockoptTimeval(
-                fd, OsConstants.SOL_SOCKET, OsConstants.SO_RCVTIMEO,
-                StructTimeval.fromMillis(input.timeoutMs.toLong()),
-            )
+        val overheadMs = calibrate(bin, v6)
+        val names = mutableMapOf<String, String?>()
 
-            val identifier = (Process.myPid() and 0xFFFF)
-            var seq = 1
+        for (ttl in 1..input.maxHops) {
+            val probes = (1..input.probesPerHop).map {
+                async { probe(bin, ttl, targetIp, input.timeoutSeconds, overheadMs) }
+            }.awaitAll()
 
-            for (ttl in 1..input.maxHops) {
-                Os.setsockoptInt(fd, ttlOptLevel, ttlOptName, ttl)
-
-                val rtts = mutableListOf<String>()
-                val sources = linkedSetOf<String>()
-                var reached = false
-
-                repeat(input.probesPerHop) {
-                    val packet = buildEcho(echoRequestType, identifier, seq, "nettools".toByteArray())
-                    val start = System.nanoTime()
-                    try {
-                        Os.sendto(fd, packet, 0, packet.size, 0, target, 0)
-
-                        val src = InetSocketAddress(0)
-                        val buf = ByteArray(1500)
-                        Os.recvfrom(fd, buf, 0, buf.size, 0, src)
-                        val elapsed = (System.nanoTime() - start) / 1_000_000.0
-
-                        val replyType = buf[0].toInt() and 0xFF
-                        sources += src.address?.hostAddress ?: "?"
-                        rtts += "%.2f ms".format(elapsed)
-
-                        if (replyType == echoReplyType) reached = true
-                        else if (replyType != timeExceededType) {
-                            rtts[rtts.lastIndex] = "${rtts.last()} (icmp $replyType)"
-                        }
-                    } catch (e: ErrnoException) {
-                        rtts += "*"
-                    }
-                    seq++
-                }
-
-                val hopLine = buildHopLine(ttl, sources, rtts, input.resolveNames)
-                emit(if (sources.isEmpty()) LineEvent.Warn(hopLine) else LineEvent.Output(hopLine))
-
-                if (reached) {
-                    emit(LineEvent.Done("reached ${target.hostAddress}"))
-                    return@withContext
+            val sources = probes.mapNotNull { it.from }.distinct()
+            if (input.resolveNames) {
+                sources.filter { it !in names }.map { ip -> async { ip to reverseLookup(ip) } }
+                    .awaitAll().forEach { (ip, name) -> names[ip] = name }
+            }
+            val who = if (sources.isEmpty()) "*" else sources.joinToString(" / ") { ip ->
+                names[ip]?.let { "$it ($ip)" } ?: ip
+            }
+            val times = probes.joinToString("  ") { p ->
+                when {
+                    p.rttMs == null && p.annotation == null -> "*"
+                    p.rttMs == null -> p.annotation!!
+                    else -> (if (p.approximate) "~" else "") + fmt("%.1f ms", p.rttMs) + (p.annotation?.let { " $it" } ?: "")
                 }
             }
-            emit(LineEvent.Warn("max hops (${input.maxHops}) reached without response from destination"))
-        } finally {
-            runCatching { Os.close(fd) }
-        }
-    }
+            val line = fmt("%2d  %s  %s", ttl, who, times)
+            emit(if (sources.isEmpty()) LineEvent.Warn(line) else LineEvent.Output(line))
 
-    private fun buildHopLine(
-        ttl: Int,
-        sources: Set<String>,
-        rtts: List<String>,
-        resolveNames: Boolean,
-    ): String {
-        val sourceLabel = when {
-            sources.isEmpty() -> "* * *"
-            else -> sources.joinToString(" / ") { ip ->
-                if (resolveNames) {
-                    val host = runCatching { InetAddress.getByName(ip).canonicalHostName }.getOrNull()
-                    if (host != null && host != ip) "$host ($ip)" else ip
-                } else ip
+            if (probes.any { it.reached }) {
+                emit(LineEvent.Info(""))
+                emit(LineEvent.Info("~ = approximate (measured around the system ping); destination times are exact"))
+                emit(LineEvent.Done("reached $targetIp in $ttl hops"))
+                return@coroutineScope
+            }
+            if (probes.isNotEmpty() && probes.all { it.annotation != null }) {
+                emit(LineEvent.Done("stopped: destination unreachable"))
+                return@coroutineScope
             }
         }
-        return "%2d  %-40s  %s".format(ttl, sourceLabel, rtts.joinToString("  "))
+        emit(LineEvent.Warn("max hops (${input.maxHops}) reached without a reply from the destination"))
     }
 
-    private fun buildEcho(type: Int, id: Int, seq: Int, payload: ByteArray): ByteArray {
-        // Unprivileged ICMP datagram sockets have the kernel fill in the identifier
-        // and compute the checksum. We still lay out a valid-looking header so the
-        // payload alignment matches what standard utilities produce.
-        val buf = ByteArray(8 + payload.size)
-        buf[0] = type.toByte()
-        buf[1] = 0 // code
-        // checksum bytes [2..3] left as 0 — kernel overwrites on IPPROTO_ICMP/IPPROTO_ICMPV6 DGRAM
-        buf[4] = (id ushr 8).toByte()
-        buf[5] = (id and 0xFF).toByte()
-        buf[6] = (seq ushr 8).toByte()
-        buf[7] = (seq and 0xFF).toByte()
-        payload.copyInto(buf, 8)
-        return buf
+    private suspend fun probe(bin: String, ttl: Int, ip: String, timeoutSeconds: Int, overheadMs: Double): Probe {
+        val started = System.nanoTime()
+        var result: Probe? = null
+        SystemPing.run(listOf(bin, "-n", "-c", "1", "-t", ttl.toString(), "-W", timeoutSeconds.toString(), ip)) { line, at ->
+            if (result == null) when (val event = PingOutputParser.parse(line)) {
+                is PingOutputParser.Event.Reply ->
+                    result = Probe(event.from, event.rttMs, approximate = false, reached = true, annotation = null)
+                is PingOutputParser.Event.IcmpError -> {
+                    val measured = ((at - started) / 1_000_000.0 - overheadMs).coerceAtLeast(0.0)
+                    result = Probe(event.from, measured, approximate = true, reached = false, annotation = event.annotation)
+                }
+                null -> Unit
+            }
+        }
+        return result ?: Probe(null, null, approximate = false, reached = false, annotation = null)
     }
 
-    private fun ipv6UnicastHops(): Int {
-        // IPV6_UNICAST_HOPS = 16 on Linux. OsConstants may not expose it by name on older APIs.
-        return runCatching { OsConstants::class.java.getField("IPV6_UNICAST_HOPS").getInt(null) }
-            .getOrDefault(16)
+    /** Process start-up cost of the ping binary, measured against loopback. */
+    private suspend fun calibrate(bin: String, v6: Boolean): Double {
+        val loopback = if (v6) "::1" else "127.0.0.1"
+        var best = Double.MAX_VALUE
+        repeat(2) {
+            val started = System.nanoTime()
+            SystemPing.run(listOf(bin, "-n", "-c", "1", "-W", "1", loopback)) { line, at ->
+                PingOutputParser.replyRtt(line)?.let { rtt ->
+                    best = minOf(best, (at - started) / 1_000_000.0 - rtt)
+                }
+            }
+        }
+        return if (best == Double.MAX_VALUE) 0.0 else best.coerceAtLeast(0.0)
     }
 
-    private fun errnoName(e: ErrnoException): String =
-        runCatching { OsConstants.errnoName(e.errno) }.getOrDefault(e.errno.toString())
+    private suspend fun reverseLookup(ip: String): String? = coroutineScope {
+        val lookup = async(Dispatchers.IO) {
+            runCatching { InetAddress.getByName(ip).canonicalHostName }.getOrNull()?.takeIf { it != ip }
+        }
+        withTimeoutOrNull(1500) { lookup.await() }
+    }
 }
