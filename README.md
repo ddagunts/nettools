@@ -33,12 +33,18 @@ Updates install over the previous version as long as both come from these releas
 
 ### Verify a download
 
-Each release lists the APK's SHA-256 checksum and the signing certificate fingerprint.
+Every release is signed with the same key. Its certificate SHA-256 fingerprint is:
+
+```
+5d4b9167247fe45ee7c4f53ee94db633ffb155b357d24f04a8489bc4c2873187
+```
+
+Each release also lists the APK's SHA-256 checksum.
 
 ```sh
 sha256sum -c NetTools-vX.Y.Z.apk.sha256
-apksigner verify --print-certs NetTools-vX.Y.Z.apk   # compare "SHA-256 digest" with the release notes
-gh attestation verify NetTools-vX.Y.Z.apk -R <owner>/<repo>   # proves it was built by this repo's workflow
+apksigner verify --print-certs NetTools-vX.Y.Z.apk   # "SHA-256 digest" must match the fingerprint above
+gh attestation verify NetTools-vX.Y.Z.apk -R ddagunts/nettools   # proves it was built by this repo's workflow
 ```
 
 ## Privacy

@@ -52,7 +52,7 @@ The workflow runs the tests and lint, builds the minified release APK with `vers
 - `NetTools-v1.0.0.apk.sha256`, its checksum
 - `NetTools-v1.0.0-mapping.txt`, the R8 mapping for reading crash stack traces
 - release notes from the changelog section, plus the checksum and certificate fingerprint
-- a build provenance attestation (`gh attestation verify NetTools-v1.0.0.apk -R <owner>/<repo>`)
+- a build provenance attestation (`gh attestation verify NetTools-v1.0.0.apk -R ddagunts/nettools`)
 
 Tags with a suffix (`v1.1.0-rc1`) are published as pre-releases. Version codes come from the version number (1.2.3 → 10203), so each final release needs a higher version than the last.
 
