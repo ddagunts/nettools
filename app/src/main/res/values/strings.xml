@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">NetTools</string>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name" translatable="false">NetTools</string>
+    <string name="app_tagline">Network troubleshooting toolkit</string>
 
+    <!-- Navigation -->
     <string name="tab_tools">Tools</string>
     <string name="tab_history">History</string>
     <string name="tab_favorites">Favorites</string>
     <string name="tab_settings">Settings</string>
 
+    <!-- Tools -->
     <string name="tool_ping">Ping</string>
     <string name="tool_traceroute">Traceroute</string>
     <string name="tool_dns">DNS</string>
@@ -15,15 +18,152 @@
     <string name="tool_port">Port check</string>
     <string name="tool_myip">My IP</string>
     <string name="tool_netinfo">Network info</string>
+    <string name="tool_ping_desc">Reachability, latency and loss</string>
+    <string name="tool_traceroute_desc">The path, hop by hop</string>
+    <string name="tool_dns_desc">Query any record type</string>
+    <string name="tool_whois_desc">Domain, IP and ASN owners</string>
+    <string name="tool_http_desc">Requests, timing and TLS</string>
+    <string name="tool_port_desc">Open, closed or filtered</string>
+    <string name="tool_myip_desc">Your public IPv4 and IPv6</string>
+    <string name="tool_netinfo_desc">Addresses, routes and DNS</string>
+    <string name="recent_targets">Recent</string>
 
+    <!-- Tool screen -->
     <string name="action_run">Run</string>
     <string name="action_stop">Stop</string>
-    <string name="action_copy">Copy</string>
-    <string name="action_share">Share</string>
-    <string name="action_clear">Clear</string>
+    <string name="action_back">Back</string>
+    <string name="action_more">More options</string>
+    <string name="action_save_favorite">Save to favorites</string>
+    <string name="action_copy_output">Copy output</string>
+    <string name="action_share_output">Share output</string>
+    <string name="action_clear_output">Clear output</string>
+    <string name="action_find">Find in output</string>
+    <string name="action_close_find">Close find</string>
+    <string name="action_wrap">Wrap long lines</string>
+    <string name="action_previous_match">Previous match</string>
+    <string name="action_next_match">Next match</string>
+    <string name="find_hint">Find</string>
+    <string name="find_count">%1$d of %2$d</string>
+    <string name="find_none">No matches</string>
+    <string name="output_title">Output</string>
+    <plurals name="output_lines">
+        <item quantity="one">%d line</item>
+        <item quantity="other">%d lines</item>
+    </plurals>
+    <string name="output_empty">Output will appear here.</string>
+    <string name="status_idle">Idle</string>
+    <string name="status_running">Running</string>
+    <string name="status_done">Done</string>
+    <string name="options">Options</string>
+    <string name="share_subject">%1$s output</string>
 
-    <string name="hint_target">Host, IP, or URL</string>
+    <string name="msg_saved_favorite">Saved to Favorites</string>
+    <string name="msg_already_favorite">Already in Favorites</string>
+    <string name="msg_favorite_failed">Couldn\'t save favorite</string>
+    <string name="msg_copied">Output copied</string>
+
+    <!-- Line kinds (spoken by TalkBack before the line) -->
+    <string name="line_warning">Warning</string>
+    <string name="line_error">Error</string>
+    <string name="line_done">Finished</string>
+
+    <!-- Inputs -->
+    <string name="label_host">Host or IP</string>
+    <string name="label_count">Count</string>
+    <string name="label_max_hops">Max hops</string>
+    <string name="label_name_or_ip">Name (or IP for PTR)</string>
+    <string name="label_resolver">Resolver</string>
+    <string name="label_record_type">Record type</string>
+    <string name="label_whois_query">Domain, IP, or ASN</string>
+    <string name="label_whois_server">Whois server</string>
+    <string name="label_url">URL</string>
+    <string name="label_headers">Headers</string>
+    <string name="label_body">Body</string>
+    <string name="label_ports">TCP ports</string>
+    <string name="label_address_family">Address family</string>
+    <string name="hint_ping_host">e.g. 8.8.8.8 or example.com</string>
+    <string name="hint_trace_host">e.g. 1.1.1.1</string>
+    <string name="hint_dns_name">e.g. example.com</string>
+    <string name="hint_resolver">Empty = this network\'s DNS server</string>
+    <string name="hint_whois">e.g. example.com, 8.8.8.8, AS15169</string>
+    <string name="hint_url">https://example.com/</string>
+    <string name="hint_headers">Name: Value (one per line)</string>
+    <string name="hint_host">e.g. example.com</string>
+    <string name="hint_ports" tools:ignore="TypographyDashes">22,80,443 or 8000-8010 (max %d)</string>
+    <string name="switch_beep_reply">Beep on reply</string>
+    <string name="switch_beep_timeout">Beep on timeout</string>
+    <string name="switch_resolve_names">Resolve hop names (PTR)</string>
+    <string name="switch_tcp">Query over TCP</string>
+    <string name="switch_rdap">Use RDAP for domains (recommended)</string>
+    <string name="switch_follow_referrals">Follow whois referrals</string>
+    <string name="switch_follow_redirects">Follow redirects</string>
     <string name="family_auto">Auto</string>
     <string name="family_v4">IPv4</string>
     <string name="family_v6">IPv6</string>
+    <plurals name="options_packets">
+        <item quantity="one">%d packet</item>
+        <item quantity="other">%d packets</item>
+    </plurals>
+    <plurals name="options_hops">
+        <item quantity="one">%d hop max</item>
+        <item quantity="other">%d hops max</item>
+    </plurals>
+    <string name="options_system_resolver">System resolver</string>
+    <string name="options_tcp">TCP</string>
+    <string name="options_server">server %s</string>
+    <string name="options_no_redirects">no redirects</string>
+    <string name="about_myip">Asks icanhazip.com for the public IPv4 and IPv6 addresses your traffic comes from.</string>
+    <string name="about_netinfo">Shows the active network, its addresses, gateway, DNS servers and routes, plus every interface.</string>
+
+    <!-- Summary strip -->
+    <string name="stat_received">received</string>
+    <string name="stat_average">average</string>
+    <string name="stat_loss">loss</string>
+    <string name="stat_hops">hops</string>
+    <string name="stat_destination">destination</string>
+    <string name="stat_reached">reached</string>
+    <string name="stat_not_reached">not reached</string>
+    <string name="stat_status">status</string>
+    <string name="stat_answers">answers</string>
+    <string name="stat_time">time</string>
+    <string name="stat_total">total</string>
+    <string name="stat_size">size</string>
+    <string name="stat_open">open</string>
+    <string name="stat_closed">closed</string>
+    <string name="stat_filtered">filtered</string>
+
+    <!-- History -->
+    <string name="history_empty_title">No history yet</string>
+    <string name="history_empty_body">Every run is saved here with its output. Tap one to see it again or run it again.</string>
+    <string name="history_clear">Clear history</string>
+    <string name="history_clear_title">Clear all history?</string>
+    <string name="history_clear_body">This deletes every saved run and its output. Favorites are kept.</string>
+    <string name="history_deleted">Deleted %s</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_run_again">Run again</string>
+    <string name="action_edit_inputs">Edit inputs</string>
+
+    <!-- Favorites -->
+    <string name="favorites_empty_title">No favorites yet</string>
+    <string name="favorites_empty_body">Open a tool, fill in the inputs, then tap the star in the top bar to save it here.</string>
+    <string name="favorite_removed">Removed %s</string>
+    <string name="favorite_run">Run %s</string>
+
+    <!-- Settings -->
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_system">System</string>
+    <string name="settings_dynamic_color">Use wallpaper colors</string>
+    <string name="settings_defaults">Defaults for new tool screens</string>
+    <string name="settings_dns_resolver">DNS resolver</string>
+    <string name="settings_user_agent">HTTP User-Agent</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">NetTools %s</string>
+    <string name="settings_about_body">Open-source network diagnostics. No ads, no analytics, no tracking. My IP contacts icanhazip.com; Whois uses IANA\'s RDAP directory and public whois servers. Nothing else leaves your device unless you send it.</string>
+    <string name="settings_license">Apache License 2.0</string>
 </resources>

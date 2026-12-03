@@ -4,7 +4,10 @@ import com.dima.nettools.core.AddressFamily
 import com.dima.nettools.core.describeError
 import com.dima.nettools.core.net.FamilyDns
 import com.dima.nettools.core.net.interruptibleIo
+import com.dima.nettools.R
 import com.dima.nettools.core.result.LineEvent
+import com.dima.nettools.core.result.Stat
+import com.dima.nettools.core.result.Tone
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -28,6 +31,17 @@ object MyIpEngine {
                 onFailure = { emit(LineEvent.Warn(String.format(java.util.Locale.ROOT, "%-5s unavailable (%s)", family.label, describeError(it)))) },
             )
         }
+        emit(
+            LineEvent.Summary(
+                results.map { (family, result) ->
+                    val label = if (family == AddressFamily.V4) R.string.family_v4 else R.string.family_v6
+                    result.fold(
+                        onSuccess = { Stat(it, label, Tone.Good) },
+                        onFailure = { Stat("–", label, Tone.Neutral) },
+                    )
+                }
+            )
+        )
         emit(LineEvent.Info(""))
         emit(LineEvent.Info("source: icanhazip.com"))
         emit(LineEvent.Done("done"))

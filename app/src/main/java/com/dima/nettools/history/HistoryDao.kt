@@ -14,6 +14,10 @@ interface HistoryDao {
     @Query("SELECT id, tool, target, summary, startedAt FROM history ORDER BY startedAt DESC LIMIT :limit")
     fun observeList(limit: Int): Flow<List<HistoryListItem>>
 
+    /** Distinct targets of one tool, most recently used first. */
+    @Query("SELECT target FROM history WHERE tool = :tool AND target != '' GROUP BY target ORDER BY MAX(startedAt) DESC LIMIT :limit")
+    fun observeRecentTargets(tool: String, limit: Int): Flow<List<String>>
+
     @Query("SELECT * FROM history WHERE id = :id")
     suspend fun get(id: Long): HistoryEntity?
 

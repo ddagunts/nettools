@@ -4,7 +4,10 @@ import com.dima.nettools.core.AddressFamily
 import com.dima.nettools.core.fmt
 import com.dima.nettools.core.net.ResolveTarget
 import com.dima.nettools.core.net.SystemPing
+import com.dima.nettools.R
 import com.dima.nettools.core.result.LineEvent
+import com.dima.nettools.core.result.Stat
+import com.dima.nettools.core.result.Tone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -70,7 +73,22 @@ object TracerouteEngine {
             val line = fmt("%2d  %s  %s", ttl, who, times)
             emit(if (sources.isEmpty()) LineEvent.Warn(line) else LineEvent.Output(line))
 
-            if (probes.any { it.reached }) {
+            val reached = probes.any { it.reached }
+            val bestRtt = probes.filter { it.reached }.mapNotNull { it.rttMs }.minOrNull()
+            emit(
+                LineEvent.Summary(
+                    listOf(
+                        Stat(ttl.toString(), R.string.stat_hops),
+                        Stat(
+                            if (reached) "✓" else "…",
+                            if (reached) R.string.stat_reached else R.string.stat_destination,
+                            if (reached) Tone.Good else Tone.Neutral,
+                        ),
+                        Stat(bestRtt?.let { fmt("%.1f ms", it) } ?: "–", R.string.stat_time),
+                    )
+                )
+            )
+            if (reached) {
                 emit(LineEvent.Info(""))
                 emit(LineEvent.Info("~ = approximate (measured around the system ping); destination times are exact"))
                 emit(LineEvent.Done("reached $targetIp in $ttl hops"))
@@ -81,6 +99,7 @@ object TracerouteEngine {
                 return@coroutineScope
             }
         }
+        emit(LineEvent.Summary(listOf(Stat(input.maxHops.toString(), R.string.stat_hops), Stat("✗", R.string.stat_not_reached, Tone.Bad))))
         emit(LineEvent.Warn("max hops (${input.maxHops}) reached without a reply from the destination"))
     }
 

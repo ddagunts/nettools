@@ -7,7 +7,10 @@ import com.dima.nettools.core.fmt
 import com.dima.nettools.core.net.IcmpSocket
 import com.dima.nettools.core.net.ResolveTarget
 import com.dima.nettools.core.net.SystemPing
+import com.dima.nettools.R
 import com.dima.nettools.core.result.LineEvent
+import com.dima.nettools.core.result.Stat
+import com.dima.nettools.core.result.Tone
 import kotlinx.coroutines.delay
 import java.net.Inet6Address
 import java.net.InetAddress
@@ -33,6 +36,14 @@ data class PingStats(val sent: Int, val received: Int, val rttsMs: List<Double>)
     val avg: Double? get() = if (rttsMs.isEmpty()) null else rttsMs.average()
     val mdev: Double?
         get() = avg?.let { a -> sqrt(rttsMs.sumOf { (it - a) * (it - a) } / rttsMs.size) }
+
+    fun summary(): LineEvent.Summary = LineEvent.Summary(
+        listOf(
+            Stat("$received/$sent", R.string.stat_received, if (received == sent) Tone.Good else if (received == 0) Tone.Bad else Tone.Warn),
+            Stat(avg?.let { fmt("%.1f ms", it) } ?: "–", R.string.stat_average),
+            Stat("$lossPercent%", R.string.stat_loss, when (lossPercent) { 0 -> Tone.Good; 100 -> Tone.Bad; else -> Tone.Warn }),
+        )
+    )
 
     fun lines(target: String): List<String> = buildList {
         add("--- $target ping statistics ---")
@@ -104,6 +115,7 @@ object PingEngine {
                     emit(LineEvent.Warn("icmp_seq=$seq timeout"))
                     if (input.audibleTimeout) tone?.startTone(ToneGenerator.TONE_PROP_NACK, 350)
                 }
+                emit(PingStats(sent, rtts.size, rtts).summary())
                 if (seq < input.count) {
                     val wait = input.intervalMs - (System.nanoTime() - sentAt) / 1_000_000L
                     if (wait > 0) delay(wait)

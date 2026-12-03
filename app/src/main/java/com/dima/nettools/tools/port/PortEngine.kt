@@ -4,7 +4,10 @@ import com.dima.nettools.core.AddressFamily
 import com.dima.nettools.core.fmt
 import com.dima.nettools.core.net.ResolveTarget
 import com.dima.nettools.core.net.interruptibleIo
+import com.dima.nettools.R
 import com.dima.nettools.core.result.LineEvent
+import com.dima.nettools.core.result.Stat
+import com.dima.nettools.core.result.Tone
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -56,6 +59,16 @@ object PortEngine {
             LineEvent.Info(
                 PortState.entries.filter { byState[it] != null }
                     .joinToString(", ") { "${byState.getValue(it).size} ${it.label}" }
+            )
+        )
+        val openCount = open.size
+        emit(
+            LineEvent.Summary(
+                listOf(
+                    Stat(openCount.toString(), R.string.stat_open, if (openCount > 0) Tone.Good else Tone.Neutral),
+                    Stat(byState[PortState.Closed].orEmpty().size.toString(), R.string.stat_closed),
+                    Stat((byState[PortState.Filtered].orEmpty().size + byState[PortState.Unreachable].orEmpty().size).toString(), R.string.stat_filtered),
+                )
             )
         )
         emit(LineEvent.Done("done"))

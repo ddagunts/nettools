@@ -1,7 +1,9 @@
 package com.dima.nettools.ui.screens
 
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -9,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -24,26 +24,34 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dima.nettools.AppContainer
 import com.dima.nettools.BuildConfig
+import com.dima.nettools.R
 import com.dima.nettools.settings.AppSettings
+import com.dima.nettools.settings.ThemeMode
 import com.dima.nettools.ui.common.AddressFamilySelector
+import com.dima.nettools.ui.common.LabeledSwitch
+import com.dima.nettools.ui.common.NtCard
+import com.dima.nettools.ui.common.SectionLabel
+import com.dima.nettools.ui.common.SegmentedChoice
 import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen() {
     val store = AppContainer.settings
     val scope = rememberCoroutineScope()
-    val loaded by store.state.collectAsStateWithLifecycle(initialValue = null)
+    val flow = remember { store.state }
+    val loaded by flow.collectAsStateWithLifecycle(initialValue = null)
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Settings") },
+                title = { Text(stringResource(R.string.tab_settings)) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
@@ -55,11 +63,35 @@ fun SettingsScreen() {
                 .padding(padding)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SettingsCard(title = "Defaults for new tool screens") {
-                Text("Address family", style = MaterialTheme.typography.labelLarge)
+            SettingsCard(title = stringResource(R.string.settings_appearance)) {
+                Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                SegmentedChoice(
+                    options = ThemeMode.entries,
+                    selected = settings.themeMode,
+                    label = {
+                        stringResource(
+                            when (it) {
+                                ThemeMode.Light -> R.string.theme_light
+                                ThemeMode.Dark -> R.string.theme_dark
+                                ThemeMode.System -> R.string.theme_system
+                            }
+                        )
+                    },
+                    onSelect = { scope.launch { store.setThemeMode(it) } },
+                )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    LabeledSwitch(
+                        checked = settings.dynamicColor,
+                        onCheckedChange = { scope.launch { store.setDynamicColor(it) } },
+                        label = stringResource(R.string.settings_dynamic_color),
+                    )
+                }
+            }
+
+            SettingsCard(title = stringResource(R.string.settings_defaults)) {
                 AddressFamilySelector(
                     selected = settings.defaultFamily,
                     onSelect = { scope.launch { store.setDefaultFamily(it) } },
@@ -72,8 +104,8 @@ fun SettingsScreen() {
                         resolver = it
                         scope.launch { store.setDefaultDnsResolver(it) }
                     },
-                    label = { Text("DNS resolver") },
-                    placeholder = { Text("Empty = this network's DNS server") },
+                    label = { Text(stringResource(R.string.settings_dns_resolver)) },
+                    placeholder = { Text(stringResource(R.string.hint_resolver)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
@@ -85,7 +117,7 @@ fun SettingsScreen() {
                         userAgent = it
                         scope.launch { store.setHttpUserAgent(it) }
                     },
-                    label = { Text("HTTP User-Agent") },
+                    label = { Text(stringResource(R.string.settings_user_agent)) },
                     placeholder = { Text(AppSettings.DEFAULT_USER_AGENT) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
@@ -93,12 +125,16 @@ fun SettingsScreen() {
                 )
             }
 
-            SettingsCard(title = "About") {
-                Text("NetTools ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyLarge)
+            SettingsCard(title = stringResource(R.string.settings_about)) {
+                Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    "Open-source network diagnostics. No ads, no analytics, no tracking. " +
-                        "My IP contacts icanhazip.com; Whois uses IANA's RDAP directory and public whois servers.",
+                    stringResource(R.string.settings_about_body),
                     style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    stringResource(R.string.settings_license),
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -107,18 +143,15 @@ fun SettingsScreen() {
 }
 
 @Composable
-private fun SettingsCard(title: String, content: @Composable () -> Unit) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-    ) {
+private fun SettingsCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+    NtCard {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(title.uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SectionLabel(title)
             content()
         }
     }

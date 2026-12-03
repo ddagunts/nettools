@@ -1,5 +1,6 @@
 package com.dima.nettools.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -9,6 +10,7 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -17,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -25,6 +28,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.dima.nettools.R
 import com.dima.nettools.core.Tool
 import com.dima.nettools.tools.dns.DnsScreen
 import com.dima.nettools.tools.http.HttpScreen
@@ -40,11 +44,11 @@ import com.dima.nettools.ui.screens.HistoryScreen
 import com.dima.nettools.ui.screens.SettingsScreen
 import com.dima.nettools.ui.screens.ToolsHomeScreen
 
-sealed class TopDest(val route: String, val label: String, val icon: ImageVector) {
-    data object Tools : TopDest("tools", "Tools", Icons.Outlined.Build)
-    data object History : TopDest("history", "History", Icons.Outlined.History)
-    data object Favorites : TopDest("favorites", "Favorites", Icons.Outlined.Star)
-    data object Settings : TopDest("settings", "Settings", Icons.Outlined.Settings)
+sealed class TopDest(val route: String, @param:StringRes val label: Int, val icon: ImageVector) {
+    data object Tools : TopDest("tools", R.string.tab_tools, Icons.Outlined.Build)
+    data object History : TopDest("history", R.string.tab_history, Icons.Outlined.History)
+    data object Favorites : TopDest("favorites", R.string.tab_favorites, Icons.Outlined.Star)
+    data object Settings : TopDest("settings", R.string.tab_settings, Icons.Outlined.Settings)
 }
 
 private val topDestinations = listOf(TopDest.Tools, TopDest.History, TopDest.Favorites, TopDest.Settings)
@@ -58,7 +62,7 @@ fun NetToolsApp() {
         // Each screen draws its own top bar (and status-bar inset); this Scaffold only owns the bottom bar.
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
-            NavigationBar {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                 topDestinations.forEach { dest ->
                     val selected = backStack?.destination?.hierarchy?.any { it.route == dest.route } == true
                     NavigationBarItem(
@@ -71,7 +75,7 @@ fun NetToolsApp() {
                             }
                         },
                         icon = { Icon(dest.icon, contentDescription = null) },
-                        label = { Text(dest.label) },
+                        label = { Text(stringResource(dest.label)) },
                     )
                 }
             }
@@ -85,7 +89,10 @@ fun NetToolsApp() {
                 .consumeWindowInsets(padding),
         ) {
             composable(TopDest.Tools.route) {
-                ToolsHomeScreen(onPick = { nav.navigate(it.destination()) })
+                ToolsHomeScreen(
+                    onPick = { nav.navigate(it.destination()) },
+                    onOpenRecent = { tool, id -> nav.navigate(tool.destination(historyId = id)) },
+                )
             }
             composable(TopDest.History.route) {
                 HistoryScreen(onOpen = { id -> nav.navigate("history/$id") })

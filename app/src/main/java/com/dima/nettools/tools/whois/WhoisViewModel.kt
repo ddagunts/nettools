@@ -11,6 +11,8 @@ class WhoisViewModel(state: SavedStateHandle) : ToolViewModel(Tool.Whois, state)
     val followReferrals = state.getMutableStateFlow("followReferrals", true)
     val useRdap = state.getMutableStateFlow("useRdap", true)
 
+    override val primaryInput get() = query
+
     override fun canRun() = query.value.isNotBlank()
     override fun targetLabel() = query.value.trim()
     override fun summaryLabel() = "whois ${query.value.trim()}"

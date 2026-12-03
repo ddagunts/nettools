@@ -1,16 +1,24 @@
 package com.dima.nettools.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
@@ -29,21 +37,26 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dima.nettools.AppContainer
+import com.dima.nettools.R
 import com.dima.nettools.core.Tool
+import com.dima.nettools.ui.common.NtCard
+import com.dima.nettools.ui.common.ToolIcon
 import com.dima.nettools.ui.common.copyText
 import com.dima.nettools.ui.common.needsCopyConfirmation
 import com.dima.nettools.ui.common.shareText
+import com.dima.nettools.ui.theme.OutputTextStyle
 import kotlinx.coroutines.launch
 import java.time.Instant
 
@@ -58,6 +71,7 @@ fun HistoryDetailScreen(id: Long, onBack: () -> Unit, onRunAgain: (tool: Tool, h
     val formatter = rememberTimestampFormatter()
     val tool = entry?.let { Tool.fromKey(it.tool) }
     val lines = remember(entry?.output) { entry?.output?.lines().orEmpty() }
+    val copied = stringResource(R.string.msg_copied)
 
     // Deleted from another screen (or here): leave.
     var seen by remember { mutableStateOf(false) }
@@ -70,35 +84,31 @@ fun HistoryDetailScreen(id: Long, onBack: () -> Unit, onRunAgain: (tool: Tool, h
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = {
-                    Text(
-                        entry?.let { "${tool?.title ?: it.tool} · ${it.target}" } ?: "",
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
+                title = { Text(entry?.target.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                    }
                 },
                 actions = {
                     IconButton(
                         onClick = {
                             val e = entry ?: return@IconButton
                             scope.launch {
-                                clipboard.copyText("NetTools output", e.output)
-                                if (needsCopyConfirmation) snackbar.showSnackbar("Output copied")
+                                clipboard.copyText(e.summary, e.output)
+                                if (needsCopyConfirmation) snackbar.showSnackbar(copied)
                             }
                         },
                         enabled = entry != null,
-                    ) { Icon(Icons.Default.ContentCopy, contentDescription = "Copy output") }
+                    ) { Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.action_copy_output)) }
                     IconButton(
-                        onClick = { entry?.let { context.shareText("${it.summary} — NetTools", it.output) } },
+                        onClick = { entry?.let { context.shareText(it.summary, it.output) } },
                         enabled = entry != null,
-                    ) { Icon(Icons.Default.Share, contentDescription = "Share output") }
+                    ) { Icon(Icons.Default.Share, contentDescription = stringResource(R.string.action_share_output)) }
                     IconButton(
                         onClick = { scope.launch { repo.delete(id) } },
                         enabled = entry != null,
-                    ) { Icon(Icons.Default.Delete, contentDescription = "Delete") }
+                    ) { Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.action_delete)) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
@@ -109,34 +119,64 @@ fun HistoryDetailScreen(id: Long, onBack: () -> Unit, onRunAgain: (tool: Tool, h
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
         ) {
             item(key = "meta") {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(vertical = 8.dp)) {
-                    Text(e.summary, style = MaterialTheme.typography.bodyLarge, fontFamily = FontFamily.Monospace)
-                    Text(
-                        formatter.format(Instant.ofEpochMilli(e.startedAt)),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                        if (tool != null) {
-                            Button(onClick = { onRunAgain(tool, id, true) }) {
-                                Icon(Icons.Default.PlayArrow, contentDescription = null)
-                                Text("  Run again")
+                NtCard(modifier = Modifier.padding(bottom = 12.dp)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            ToolIcon(tool)
+                            Column(Modifier.padding(start = 12.dp)) {
+                                Text(tool?.let { stringResource(it.title) } ?: e.tool, style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    formatter.format(Instant.ofEpochMilli(e.startedAt)),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
-                            OutlinedButton(onClick = { onRunAgain(tool, id, false) }) { Text("Edit inputs") }
+                        }
+                        Text(
+                            e.summary,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontFamily = FontFamily.Monospace,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                        if (tool != null) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                                Button(onClick = { onRunAgain(tool, id, true) }) {
+                                    Icon(Icons.Default.PlayArrow, contentDescription = null)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(stringResource(R.string.action_run_again))
+                                }
+                                OutlinedButton(onClick = { onRunAgain(tool, id, false) }) {
+                                    Icon(Icons.Default.Edit, contentDescription = null)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(stringResource(R.string.action_edit_inputs))
+                                }
+                            }
                         }
                     }
                 }
             }
+            // Lazy, one item per line: saved output can be thousands of lines.
+            item(key = "top") {
+                Spacer(Modifier.fillMaxWidth().height(12.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)))
+            }
             items(lines.size, contentType = { "line" }) { i ->
-                Text(
-                    lines[i].ifEmpty { " " },
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 13.sp,
-                    lineHeight = 19.sp,
-                )
+                SelectionContainer {
+                    Text(
+                        lines[i].ifEmpty { " " },
+                        style = OutputTextStyle,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surface)
+                            .padding(horizontal = 16.dp),
+                    )
+                }
+            }
+            item(key = "bottom") {
+                Spacer(Modifier.fillMaxWidth().height(12.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)))
             }
         }
     }

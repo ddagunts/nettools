@@ -14,6 +14,8 @@ class DnsViewModel(state: SavedStateHandle) : ToolViewModel(Tool.Dns, state) {
     val resolver = state.getMutableStateFlow("resolver", "")
     val tcp = state.getMutableStateFlow("tcp", false)
 
+    override val primaryInput get() = host
+
     override fun canRun() = host.value.isNotBlank()
     override fun targetLabel() = host.value.trim()
     override fun summaryLabel(): String {

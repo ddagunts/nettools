@@ -1,27 +1,22 @@
 package com.dima.nettools.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarOutline
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -34,28 +29,50 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dima.nettools.AppContainer
+import com.dima.nettools.R
 import com.dima.nettools.core.Tool
 import com.dima.nettools.history.FavoriteEntity
+import com.dima.nettools.ui.common.NtCard
+import com.dima.nettools.ui.common.ToolIcon
 import kotlinx.coroutines.launch
 
 @Composable
 fun FavoritesScreen(onOpen: (tool: Tool, favoriteId: Long, autorun: Boolean) -> Unit) {
     val repo = AppContainer.favoritesRepository
-    val items by repo.observeAll().collectAsStateWithLifecycle(initialValue = null)
+    val flow = remember { repo.observeAll() }
+    val items by flow.collectAsStateWithLifecycle(initialValue = null)
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
+    val resources = LocalResources.current
+
+    val delete: (FavoriteEntity) -> Unit = { fav ->
+        scope.launch {
+            repo.delete(fav.id)
+            val result = snackbar.showSnackbar(
+                resources.getString(R.string.favorite_removed, fav.label),
+                actionLabel = resources.getString(R.string.action_undo),
+                withDismissAction = true,
+                duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) repo.restore(fav)
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text("Favorites") },
+                title = { Text(stringResource(R.string.tab_favorites)) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
@@ -65,8 +82,8 @@ fun FavoritesScreen(onOpen: (tool: Tool, favoriteId: Long, autorun: Boolean) -> 
             list == null -> Unit
             list.isEmpty() -> EmptyState(
                 icon = Icons.Outlined.StarOutline,
-                title = "No favorites yet",
-                subtitle = "Open a tool, fill in the inputs, then tap the star in the top bar to save it here.",
+                title = stringResource(R.string.favorites_empty_title),
+                subtitle = stringResource(R.string.favorites_empty_body),
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
@@ -75,25 +92,18 @@ fun FavoritesScreen(onOpen: (tool: Tool, favoriteId: Long, autorun: Boolean) -> 
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(list, key = { it.id }) { fav ->
                     val tool = Tool.fromKey(fav.tool)
-                    SwipeToDelete(
-                        onDelete = {
-                            scope.launch {
-                                repo.delete(fav.id)
-                                val result = snackbar.showSnackbar("Removed ${fav.label}", actionLabel = "Undo", withDismissAction = true)
-                                if (result == SnackbarResult.ActionPerformed) repo.restore(fav)
-                            }
-                        },
-                    ) {
+                    SwipeToDelete(onDelete = { delete(fav) }, modifier = Modifier.animateItem()) {
                         FavoriteCard(
                             fav = fav,
-                            toolTitle = tool?.title ?: fav.tool,
+                            tool = tool,
                             onOpen = { tool?.let { onOpen(it, fav.id, false) } },
                             onRun = { tool?.let { onOpen(it, fav.id, true) } },
+                            onDelete = { delete(fav) },
                         )
                     }
                 }
@@ -103,28 +113,27 @@ fun FavoritesScreen(onOpen: (tool: Tool, favoriteId: Long, autorun: Boolean) -> 
 }
 
 @Composable
-private fun FavoriteCard(fav: FavoriteEntity, toolTitle: String, onOpen: () -> Unit, onRun: () -> Unit) {
-    Card(
+private fun FavoriteCard(fav: FavoriteEntity, tool: Tool?, onOpen: () -> Unit, onRun: () -> Unit, onDelete: () -> Unit) {
+    val deleteLabel = stringResource(R.string.action_delete)
+    NtCard(
         onClick = onOpen,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        modifier = Modifier.fillMaxWidth().semantics { customActions = listOf(CustomAccessibilityAction(deleteLabel) { onDelete(); true }) },
     ) {
-        Row(modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Default.Star, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
-            }
-            Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+        Row(
+            modifier = Modifier.padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ToolIcon(tool)
+            Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(fav.label, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(toolTitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    tool?.let { stringResource(it.title) } ?: fav.tool,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            IconButton(onClick = onRun) {
-                Icon(Icons.Default.PlayArrow, contentDescription = "Run ${fav.label}", tint = MaterialTheme.colorScheme.primary)
+            FilledTonalIconButton(onClick = onRun, enabled = tool != null) {
+                Icon(Icons.Default.PlayArrow, contentDescription = stringResource(R.string.favorite_run, fav.label))
             }
         }
     }

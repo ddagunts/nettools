@@ -12,6 +12,8 @@ class PortViewModel(state: SavedStateHandle) : ToolViewModel(Tool.Port, state) {
     val ports = state.getMutableStateFlow("ports", "22,80,443")
     val family = state.getMutableStateFlow("family", AddressFamily.Auto)
 
+    override val primaryInput get() = host
+
     override fun canRun() = host.value.isNotBlank() && PortParser.parse(ports.value).isNotEmpty()
     override fun targetLabel() = host.value.trim()
     override fun summaryLabel() = "ports ${ports.value.trim()} on ${host.value.trim()}"

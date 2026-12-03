@@ -1,10 +1,14 @@
 package com.dima.nettools.core
 
+import androidx.annotation.StringRes
+import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dima.nettools.AppContainer
+import com.dima.nettools.R
 import com.dima.nettools.core.result.LineEvent
+import com.dima.nettools.core.result.Stat
 import com.dima.nettools.settings.AppSettings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -15,7 +19,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -38,9 +45,23 @@ abstract class ToolViewModel(val tool: Tool, protected val state: SavedStateHand
     private val _running = MutableStateFlow(false)
     val running: StateFlow<Boolean> = _running.asStateFlow()
 
-    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
-    /** One-off user-facing messages (e.g. "Saved to Favorites"), shown as snackbars. */
-    val messages: SharedFlow<String> = _messages.asSharedFlow()
+    private val _summary = MutableStateFlow<List<Stat>>(emptyList())
+    /** Headline numbers of the current/last run, shown above the raw output. */
+    val summary: StateFlow<List<Stat>> = _summary.asStateFlow()
+
+    private val _messages = MutableSharedFlow<Int>(extraBufferCapacity = 4)
+    /** One-off user-facing messages (string resource ids), shown as snackbars. */
+    val messages: SharedFlow<Int> = _messages.asSharedFlow()
+
+    /** The main text input (host, URL or query), if the tool has one. Enables the "recent" chips. */
+    open val primaryInput: MutableStateFlow<String>? get() = null
+
+    /** Targets this tool was recently run against, newest first. */
+    val recentTargets: StateFlow<List<String>> by lazy {
+        AppContainer.historyRepository.observeRecentTargets(tool)
+            .catch { emit(emptyList()) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }
 
     private var job: Job? = null
     private var truncated = false
@@ -79,6 +100,7 @@ abstract class ToolViewModel(val tool: Tool, protected val state: SavedStateHand
         val target = targetLabel()
         val summary = summaryLabel()
         _lines.value = emptyList()
+        _summary.value = emptyList()
         truncated = false
         _running.value = true
         job = viewModelScope.launch {
@@ -110,9 +132,14 @@ abstract class ToolViewModel(val tool: Tool, protected val state: SavedStateHand
     fun clear() {
         if (_running.value) return
         _lines.value = emptyList()
+        _summary.value = emptyList()
     }
 
     protected fun emit(line: LineEvent) {
+        if (line is LineEvent.Summary) {
+            _summary.value = line.stats
+            return
+        }
         _lines.update { current ->
             when {
                 current.size < MAX_LINES -> current + line
@@ -125,7 +152,15 @@ abstract class ToolViewModel(val tool: Tool, protected val state: SavedStateHand
         }
     }
 
-    protected fun message(text: String) {
+    /** Replaces the output with canned events, for screenshot tests. */
+    @VisibleForTesting
+    internal fun showOutput(events: List<LineEvent>) {
+        _lines.value = emptyList()
+        _summary.value = emptyList()
+        events.forEach(::emit)
+    }
+
+    protected fun message(@StringRes text: Int) {
         _messages.tryEmit(text)
     }
 
@@ -162,10 +197,10 @@ abstract class ToolViewModel(val tool: Tool, protected val state: SavedStateHand
                 AppContainer.favoritesRepository.saveIfNew(tool, label, params)
             } catch (e: Exception) {
                 Timber.w(e, "could not save favorite")
-                message("Could not save favorite")
+                message(R.string.msg_favorite_failed)
                 return@launch
             }
-            message(if (added) "Saved to Favorites" else "Already in Favorites")
+            message(if (added) R.string.msg_saved_favorite else R.string.msg_already_favorite)
         }
     }
 

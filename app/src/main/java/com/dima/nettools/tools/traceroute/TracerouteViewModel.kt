@@ -13,6 +13,8 @@ class TracerouteViewModel(state: SavedStateHandle) : ToolViewModel(Tool.Tracerou
     val resolveNames = state.getMutableStateFlow("resolveNames", true)
     val family = state.getMutableStateFlow("family", AddressFamily.Auto)
 
+    override val primaryInput get() = host
+
     override fun canRun() = host.value.isNotBlank()
     override fun targetLabel() = host.value.trim()
     override fun summaryLabel() = "traceroute ${host.value.trim()} (${family.value.label})"

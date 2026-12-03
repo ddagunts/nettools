@@ -7,7 +7,9 @@ import kotlinx.coroutines.flow.Flow
 
 class HistoryRepository(private val dao: HistoryDao) {
 
-    fun observeList(): Flow<List<HistoryListItem>> = dao.observeList(MAX_ENTRIES)
+    fun observeList(limit: Int = MAX_ENTRIES): Flow<List<HistoryListItem>> = dao.observeList(limit)
+
+    fun observeRecentTargets(tool: Tool, limit: Int = 6): Flow<List<String>> = dao.observeRecentTargets(tool.key, limit)
 
     fun observe(id: Long): Flow<HistoryEntity?> = dao.observe(id)
 

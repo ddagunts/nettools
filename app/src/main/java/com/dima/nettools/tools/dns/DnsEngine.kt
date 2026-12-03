@@ -2,7 +2,10 @@ package com.dima.nettools.tools.dns
 
 import com.dima.nettools.core.fmt
 import com.dima.nettools.core.net.interruptibleIo
+import com.dima.nettools.R
 import com.dima.nettools.core.result.LineEvent
+import com.dima.nettools.core.result.Stat
+import com.dima.nettools.core.result.Tone
 import kotlinx.coroutines.future.await
 import org.xbill.DNS.DClass
 import org.xbill.DNS.Flags
@@ -70,6 +73,20 @@ object DnsEngine {
         val elapsedMs = (System.nanoTime() - started) / 1_000_000.0
 
         format(response).forEach(emit)
+        val tone = when (response.rcode) {
+            Rcode.NOERROR -> if (response.getSection(Section.ANSWER).isEmpty()) Tone.Warn else Tone.Good
+            Rcode.NXDOMAIN -> Tone.Warn
+            else -> Tone.Bad
+        }
+        emit(
+            LineEvent.Summary(
+                listOf(
+                    Stat(Rcode.string(response.rcode), R.string.stat_status, tone),
+                    Stat(response.getSection(Section.ANSWER).size.toString(), R.string.stat_answers),
+                    Stat(fmt("%.0f ms", elapsedMs), R.string.stat_time),
+                )
+            )
+        )
         emit(LineEvent.Info(""))
         emit(LineEvent.Info(fmt(";; Query time: %.1f ms", elapsedMs)))
         emit(LineEvent.Info(";; SERVER: $serverLabel (${if (input.tcp) "TCP" else "UDP"})"))

@@ -16,6 +16,8 @@ class HttpViewModel(state: SavedStateHandle) : ToolViewModel(Tool.Http, state) {
     val followRedirects = state.getMutableStateFlow("followRedirects", true)
     private val userAgent = state.getMutableStateFlow("userAgent", AppSettings.DEFAULT_USER_AGENT)
 
+    override val primaryInput get() = url
+
     override fun canRun() = url.value.isNotBlank()
     override fun targetLabel() = url.value.trim()
     override fun summaryLabel() = "${method.value} ${url.value.trim()}"

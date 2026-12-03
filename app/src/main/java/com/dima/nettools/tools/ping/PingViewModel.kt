@@ -14,6 +14,8 @@ class PingViewModel(state: SavedStateHandle) : ToolViewModel(Tool.Ping, state) {
     val audibleReply = state.getMutableStateFlow("audibleReply", false)
     val audibleTimeout = state.getMutableStateFlow("audibleTimeout", false)
 
+    override val primaryInput get() = host
+
     override fun canRun() = host.value.isNotBlank()
     override fun targetLabel() = host.value.trim()
     override fun summaryLabel() = "ping ${host.value.trim()} (${family.value.label})"

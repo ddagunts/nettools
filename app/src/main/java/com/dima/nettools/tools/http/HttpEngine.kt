@@ -5,7 +5,10 @@ import com.dima.nettools.core.fmt
 import com.dima.nettools.core.formatBytes
 import com.dima.nettools.core.net.FamilyDns
 import com.dima.nettools.core.net.interruptibleIo
+import com.dima.nettools.R
 import com.dima.nettools.core.result.LineEvent
+import com.dima.nettools.core.result.Stat
+import com.dima.nettools.core.result.Tone
 import okhttp3.Call
 import okhttp3.EventListener
 import okhttp3.Handshake
@@ -92,6 +95,7 @@ object HttpEngine {
         val call: Call = client.newCall(request)
         timings.callStart = System.nanoTime()
         val response: Response = interruptibleIo(onCancel = { call.cancel() }) { call.execute() }
+        var bodySize: Long = -1
         response.use {
             // Redirect chain, oldest first.
             val chain = generateSequence(response) { it.priorResponse }.toList().reversed()
@@ -117,6 +121,7 @@ object HttpEngine {
             if (method != "HEAD") {
                 val read = interruptibleIo(onCancel = { call.cancel() }) { readCapped(response, input.maxBodyBytes) }
                 timings.responseEnd = System.nanoTime()
+                bodySize = read.bytes.size.toLong()
                 emit(LineEvent.Info(""))
                 emitBody(read, response, emit)
             }
@@ -135,6 +140,20 @@ object HttpEngine {
             "download" to timings.span(timings.responseStart, timings.responseEnd),
             "total" to timings.span(timings.callStart, timings.callEnd),
         ).forEach { (name, value) -> emit(LineEvent.Output(fmt("  %-9s %s", name, value))) }
+        val codeTone = when (response.code) {
+            in 200..299 -> Tone.Good
+            in 300..399 -> Tone.Neutral
+            else -> Tone.Bad
+        }
+        emit(
+            LineEvent.Summary(
+                listOf(
+                    Stat(response.code.toString(), R.string.stat_status, codeTone),
+                    Stat(timings.span(timings.callStart, timings.callEnd), R.string.stat_total),
+                    Stat(if (bodySize >= 0) formatBytes(bodySize) else "–", R.string.stat_size),
+                )
+            )
+        )
         emit(LineEvent.Done("HTTP ${response.code}"))
     }
 

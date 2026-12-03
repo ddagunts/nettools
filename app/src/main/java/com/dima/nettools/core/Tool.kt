@@ -1,17 +1,25 @@
 package com.dima.nettools.core
 
+import androidx.annotation.StringRes
+import com.dima.nettools.R
+
 /**
  * Every tool in the app. [key] is persisted in history/favorites rows, so it must never change.
  */
-enum class Tool(val key: String, val route: String, val title: String) {
-    Ping("Ping", "ping", "Ping"),
-    Traceroute("Traceroute", "traceroute", "Traceroute"),
-    Dns("DNS", "dns", "DNS"),
-    Whois("Whois", "whois", "Whois"),
-    Http("HTTP", "http", "HTTP"),
-    Port("Port", "port", "Port check"),
-    MyIp("MyIP", "myip", "My IP"),
-    NetInfo("NetInfo", "netinfo", "Network info");
+enum class Tool(
+    val key: String,
+    val route: String,
+    @param:StringRes val title: Int,
+    @param:StringRes val description: Int,
+) {
+    Ping("Ping", "ping", R.string.tool_ping, R.string.tool_ping_desc),
+    Traceroute("Traceroute", "traceroute", R.string.tool_traceroute, R.string.tool_traceroute_desc),
+    Dns("DNS", "dns", R.string.tool_dns, R.string.tool_dns_desc),
+    Whois("Whois", "whois", R.string.tool_whois, R.string.tool_whois_desc),
+    Http("HTTP", "http", R.string.tool_http, R.string.tool_http_desc),
+    Port("Port", "port", R.string.tool_port, R.string.tool_port_desc),
+    MyIp("MyIP", "myip", R.string.tool_myip, R.string.tool_myip_desc),
+    NetInfo("NetInfo", "netinfo", R.string.tool_netinfo, R.string.tool_netinfo_desc);
 
     /** Navigation route pattern registered in the NavHost. */
     val routePattern: String
