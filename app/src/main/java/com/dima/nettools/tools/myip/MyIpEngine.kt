@@ -44,7 +44,7 @@ object MyIpEngine {
         )
         emit(LineEvent.Info(""))
         emit(LineEvent.Info("source: icanhazip.com"))
-        emit(LineEvent.Done("done"))
+        emit(LineEvent.Done())
     }
 
     private suspend fun lookup(family: AddressFamily, url: String): Result<String> = runCatching {

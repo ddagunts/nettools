@@ -10,16 +10,15 @@ enum class Tool(
     val key: String,
     val route: String,
     @param:StringRes val title: Int,
-    @param:StringRes val description: Int,
 ) {
-    Ping("Ping", "ping", R.string.tool_ping, R.string.tool_ping_desc),
-    Traceroute("Traceroute", "traceroute", R.string.tool_traceroute, R.string.tool_traceroute_desc),
-    Dns("DNS", "dns", R.string.tool_dns, R.string.tool_dns_desc),
-    Whois("Whois", "whois", R.string.tool_whois, R.string.tool_whois_desc),
-    Http("HTTP", "http", R.string.tool_http, R.string.tool_http_desc),
-    Port("Port", "port", R.string.tool_port, R.string.tool_port_desc),
-    MyIp("MyIP", "myip", R.string.tool_myip, R.string.tool_myip_desc),
-    NetInfo("NetInfo", "netinfo", R.string.tool_netinfo, R.string.tool_netinfo_desc);
+    Ping("Ping", "ping", R.string.tool_ping),
+    Traceroute("Traceroute", "traceroute", R.string.tool_traceroute),
+    Dns("DNS", "dns", R.string.tool_dns),
+    Whois("Whois", "whois", R.string.tool_whois),
+    Http("HTTP", "http", R.string.tool_http),
+    Port("Port", "port", R.string.tool_port),
+    MyIp("MyIP", "myip", R.string.tool_myip),
+    NetInfo("NetInfo", "netinfo", R.string.tool_netinfo);
 
     /** Navigation route pattern registered in the NavHost. */
     val routePattern: String

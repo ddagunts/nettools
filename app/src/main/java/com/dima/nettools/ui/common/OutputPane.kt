@@ -37,8 +37,8 @@ import com.dima.nettools.ui.theme.OutputTextStyle
 import com.dima.nettools.ui.theme.status
 
 /**
- * One line of tool output. Warnings, errors and completion carry a glyph as well as a color, so
- * status never depends on color alone; TalkBack reads the kind before the text.
+ * One line of tool output. Warnings and errors are told apart by color; TalkBack reads the kind
+ * before the text, so status never depends on color alone for screen-reader users.
  */
 @Composable
 fun OutputRow(
@@ -48,42 +48,30 @@ fun OutputRow(
     isCurrentMatch: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val glyph: String
     val color: Color
     val spokenKind: String?
     when (line) {
-        is LineEvent.Warn -> { glyph = "!"; color = MaterialTheme.status.warning; spokenKind = stringResource(R.string.line_warning) }
-        is LineEvent.Err -> { glyph = "✕"; color = MaterialTheme.status.error; spokenKind = stringResource(R.string.line_error) }
-        is LineEvent.Done -> { glyph = "✓"; color = MaterialTheme.status.success; spokenKind = stringResource(R.string.line_done) }
-        is LineEvent.Info -> { glyph = ""; color = MaterialTheme.colorScheme.onSurfaceVariant; spokenKind = null }
-        else -> { glyph = ""; color = MaterialTheme.colorScheme.onSurface; spokenKind = null }
+        is LineEvent.Warn -> { color = MaterialTheme.status.warning; spokenKind = stringResource(R.string.line_warning) }
+        is LineEvent.Err -> { color = MaterialTheme.status.error; spokenKind = stringResource(R.string.line_error) }
+        is LineEvent.Info, is LineEvent.Done -> { color = MaterialTheme.colorScheme.onSurfaceVariant; spokenKind = null }
+        else -> { color = MaterialTheme.colorScheme.onSurface; spokenKind = null }
     }
     val highlight = MaterialTheme.colorScheme.primaryContainer
     val text = remember(line.text, query, highlight) { highlightMatches(line.text.ifEmpty { " " }, query, highlight) }
-    Row(
+    SelectionContainer(
         modifier = modifier
             .fillMaxWidth()
             .background(if (isCurrentMatch) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .padding(horizontal = 16.dp, vertical = 2.dp)
             .then(if (spokenKind != null) Modifier.semantics(mergeDescendants = true) { contentDescription = "$spokenKind: ${line.text}" } else Modifier),
     ) {
         Text(
-            glyph,
+            text = text,
             style = OutputTextStyle,
-            fontWeight = FontWeight.Bold,
             color = color,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.width(18.dp),
+            softWrap = wrap,
+            modifier = if (wrap) Modifier else Modifier.horizontalScroll(rememberScrollState()),
         )
-        SelectionContainer(modifier = Modifier.weight(1f)) {
-            Text(
-                text = text,
-                style = OutputTextStyle,
-                color = color,
-                softWrap = wrap,
-                modifier = if (wrap) Modifier else Modifier.horizontalScroll(rememberScrollState()),
-            )
-        }
     }
 }
 

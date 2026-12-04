@@ -1,10 +1,5 @@
 package com.dima.nettools.ui.common
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,7 +22,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -75,8 +69,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -99,7 +91,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dima.nettools.R
 import com.dima.nettools.core.ToolViewModel
-import com.dima.nettools.ui.theme.status
 import kotlinx.coroutines.launch
 
 /**
@@ -179,12 +170,7 @@ fun ToolScaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        StatusChip(isRunning = running, hasOutput = lines.isNotEmpty(), modifier = Modifier.padding(start = 10.dp))
-                    }
-                },
+                title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
@@ -477,53 +463,4 @@ private fun RunButton(isRunning: Boolean, enabled: Boolean, onRun: () -> Unit, o
             Text(stringResource(R.string.action_run), style = MaterialTheme.typography.labelLarge)
         }
     }
-}
-
-@Composable
-private fun StatusChip(isRunning: Boolean, hasOutput: Boolean, modifier: Modifier = Modifier) {
-    val (color, label) = when {
-        isRunning -> MaterialTheme.colorScheme.primary to stringResource(R.string.status_running)
-        hasOutput -> MaterialTheme.status.success to stringResource(R.string.status_done)
-        else -> MaterialTheme.colorScheme.onSurfaceVariant to stringResource(R.string.status_idle)
-    }
-    Surface(
-        modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        color = color.copy(alpha = 0.12f),
-        shape = RoundedCornerShape(50),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Dot(color = color, pulsing = isRunning)
-            Text(
-                label,
-                modifier = Modifier.padding(start = 6.dp),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Medium,
-                color = color,
-            )
-        }
-    }
-}
-
-@Composable
-private fun Dot(color: Color, pulsing: Boolean) {
-    val alpha = if (pulsing) {
-        val transition = rememberInfiniteTransition(label = "pulse")
-        val a by transition.animateFloat(
-            initialValue = 0.35f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(animation = tween(700), repeatMode = RepeatMode.Reverse),
-            label = "pulseAlpha",
-        )
-        a
-    } else 1f
-    Box(
-        modifier = Modifier
-            .size(8.dp)
-            .clip(CircleShape)
-            .alpha(alpha)
-            .background(color),
-    )
 }

@@ -139,6 +139,8 @@ abstract class ToolViewModel(val tool: Tool, protected val state: SavedStateHand
             _summary.value = line.stats
             return
         }
+        // A bare Done only marks the end of a run; the Run/Stop button already shows that.
+        if (line is LineEvent.Done && line.text.isBlank()) return
         _lines.update { current ->
             when {
                 current.size < MAX_LINES -> current + line

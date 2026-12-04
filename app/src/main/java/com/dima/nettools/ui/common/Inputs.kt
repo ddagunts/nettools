@@ -66,12 +66,12 @@ fun NtCard(
     }
 }
 
-/** Small uppercase section title, announced as a heading. */
+/** Small section title, announced as a heading. */
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
-        text.uppercase(),
-        style = MaterialTheme.typography.labelMedium,
+        text,
+        style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier.semantics { heading() },
     )

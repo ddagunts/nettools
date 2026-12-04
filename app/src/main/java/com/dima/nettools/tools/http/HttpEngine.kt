@@ -154,7 +154,7 @@ object HttpEngine {
                 )
             )
         )
-        emit(LineEvent.Done("HTTP ${response.code}"))
+        emit(LineEvent.Done())
     }
 
     private class BodyRead(val bytes: ByteArray, val truncated: Boolean)

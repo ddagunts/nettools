@@ -122,7 +122,7 @@ class ScreenshotTest {
         add(stats.summary())
         add(Info(""))
         stats.lines("1.1.1.1").forEach { add(Info(it)) }
-        add(Done("done"))
+        add(Done())
     }
 
     private fun pingVm() = PingViewModel(SavedStateHandle()).apply {
@@ -177,7 +177,7 @@ class ScreenshotTest {
                     Output("30 alt3.gmail-smtp-in.l.google.com."),
                     Output("40 alt4.gmail-smtp-in.l.google.com."),
                     LineEvent.Summary(listOf(Stat("NOERROR", R.string.stat_status, Tone.Good), Stat("5", R.string.stat_answers), Stat("23 ms", R.string.stat_time))),
-                    Done("NOERROR"),
+                    Done(),
                 )
             )
         }
@@ -200,7 +200,7 @@ class ScreenshotTest {
                     Info(""),
                     Info("DNS 12 ms · connect 18 ms · TLS 31 ms · first byte 52 ms · total 54 ms"),
                     LineEvent.Summary(listOf(Stat("200", R.string.stat_status, Tone.Good), Stat("54 ms", R.string.stat_total), Stat("1.2 KB", R.string.stat_size))),
-                    Done("HTTP 200"),
+                    Done(),
                 )
             )
         }

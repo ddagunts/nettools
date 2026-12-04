@@ -47,16 +47,7 @@ fun ToolsHomeScreen(onPick: (Tool) -> Unit, onOpenRecent: (Tool, historyId: Long
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = {
-                    Column {
-                        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            stringResource(R.string.app_tagline),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                },
+                title = { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
@@ -94,25 +85,21 @@ fun ToolsHomeScreen(onPick: (Tool) -> Unit, onOpenRecent: (Tool, historyId: Long
 @Composable
 private fun ToolCard(tool: Tool, onPick: () -> Unit) {
     NtCard(onClick = onPick, modifier = Modifier.fillMaxWidth()) {
-        Column(
+        // One line of fixed-size content keeps every card the same height.
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 112.dp)
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            ToolIcon(tool, size = 36.dp)
+            ToolIcon(tool, size = 32.dp)
             Text(
                 stringResource(tool.title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 8.dp).semantics { heading() },
-            )
-            Text(
-                stringResource(tool.description),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 10.dp).semantics { heading() },
             )
         }
     }

@@ -41,7 +41,7 @@ object WhoisEngine {
         if (kind == Kind.Domain && input.useRdap) {
             when (RdapClient.lookupDomain(query, emit)) {
                 RdapClient.Outcome.Done -> {
-                    emit(LineEvent.Done("done"))
+                    emit(LineEvent.Done())
                     return
                 }
                 RdapClient.Outcome.NoService ->
@@ -73,7 +73,7 @@ object WhoisEngine {
             query(Referral("whois.cymru.com"), " -v $query", input.timeoutMs)
                 .lineSequence().forEach { emit(LineEvent.Output(it)) }
         }
-        emit(LineEvent.Done("done"))
+        emit(LineEvent.Done())
     }
 
     private suspend fun query(server: Referral, q: String, timeoutMs: Int): String {

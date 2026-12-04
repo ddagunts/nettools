@@ -95,7 +95,8 @@ object TracerouteEngine {
                 return@coroutineScope
             }
             if (probes.isNotEmpty() && probes.all { it.annotation != null }) {
-                emit(LineEvent.Done("stopped: destination unreachable"))
+                emit(LineEvent.Warn("stopped: destination unreachable"))
+                emit(LineEvent.Done())
                 return@coroutineScope
             }
         }

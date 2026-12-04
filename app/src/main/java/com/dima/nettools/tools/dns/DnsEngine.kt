@@ -140,7 +140,7 @@ object DnsEngine {
             emit(LineEvent.Info(fmt(";; Query time: %.1f ms", elapsedMs)))
             emit(LineEvent.Info(";; SERVER: $serverLine"))
         }
-        emit(LineEvent.Done(Rcode.string(response.rcode)))
+        emit(LineEvent.Done())
     }
 
     internal data class Answer(val message: Message, val serverLine: String)

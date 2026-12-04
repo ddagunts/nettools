@@ -129,7 +129,8 @@ object PingEngine {
         val stats = PingStats(sent, rtts.size, rtts)
         emit(LineEvent.Info(""))
         stats.lines(input.target).forEach { emit(LineEvent.Info(it)) }
-        emit(LineEvent.Done(if (stats.received > 0) "done" else "no replies"))
+        if (stats.received == 0) emit(LineEvent.Warn("no replies"))
+        emit(LineEvent.Done())
     }
 
     private suspend fun runSystemPing(input: PingInput, addr: InetAddress, payloadSize: Int, emit: (LineEvent) -> Unit) {
@@ -151,6 +152,7 @@ object PingEngine {
             if (line.startsWith("---")) statsSection = true
             emit(if (statsSection || line.startsWith("PING")) LineEvent.Info(line) else LineEvent.Output(line))
         }
-        emit(if (exit == 0) LineEvent.Done("done") else LineEvent.Done("no replies"))
+        if (exit != 0) emit(LineEvent.Warn("no replies"))
+        emit(LineEvent.Done())
     }
 }

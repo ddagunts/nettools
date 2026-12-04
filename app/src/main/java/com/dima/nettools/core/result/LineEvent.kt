@@ -10,6 +10,7 @@ sealed interface LineEvent {
     data class Output(override val text: String) : LineEvent
     data class Warn(override val text: String) : LineEvent
     data class Err(override val text: String) : LineEvent
+    /** End of a run. Shown only when [text] says something the output doesn't already. */
     data class Done(override val text: String = "") : LineEvent
 
     /**

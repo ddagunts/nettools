@@ -71,7 +71,7 @@ object PortEngine {
                 )
             )
         )
-        emit(LineEvent.Done("done"))
+        emit(LineEvent.Done())
     }
 
     private fun line(port: Int, state: PortState, ms: Long, detail: String?): LineEvent {

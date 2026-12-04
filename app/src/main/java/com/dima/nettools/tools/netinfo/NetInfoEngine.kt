@@ -20,7 +20,7 @@ object NetInfoEngine {
         dumpActive(context, emit)
         emit(LineEvent.Info(""))
         dumpInterfaces(emit)
-        emit(LineEvent.Done("done"))
+        emit(LineEvent.Done())
     }
 
     private fun row(label: String, value: String) = LineEvent.Output(String.format(java.util.Locale.ROOT, "  %-12s %s", label, value))

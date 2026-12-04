@@ -4,6 +4,13 @@ All notable changes to NetTools. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-03
+
+### Changed
+- Plainer look: tool icons are plain and one color instead of sitting on colored tiles; home shows each tool as an icon and name, all the same size, without taglines; section headings are sentence case instead of all caps; the Running/Done badge next to the screen title is gone (the Run/Stop button already shows it).
+- Output lines no longer carry ✓ / ! / ✕ markers or a closing "done" line; warnings and errors are colored, and TalkBack still announces them. Ping's "no replies" and traceroute's "destination unreachable" are now warning lines.
+- Settings: shorter About text; "Defaults for new tool screens" is now "Defaults".
+
 ## [1.1.0] - 2026-12-03
 
 ### Added
@@ -55,7 +62,8 @@ First public release.
 - TalkBack: status glyphs on output lines are read aloud, swipe-to-delete has a Delete action, and section titles are headings.
 - Faster first launch: the AndroidX Baseline Profiles are installed at startup, and an app-specific profile can be generated with `./gradlew :app:generateBaselineProfile`.
 
-[Unreleased]: ../../compare/v1.1.0...HEAD
+[Unreleased]: ../../compare/v1.2.0...HEAD
+[1.2.0]: ../../compare/v1.1.0...v1.2.0
 [1.1.0]: ../../compare/v1.0.1...v1.1.0
 [1.0.1]: ../../compare/v1.0.0...v1.0.1
 [1.0.0]: ../../releases/tag/v1.0.0
