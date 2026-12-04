@@ -106,7 +106,7 @@ import kotlinx.coroutines.launch
  * Shared layout for every tool, as ONE scrolling list so Run is always reachable (small screens,
  * keyboard open) and the output can be long:
  *
- *   [ inputs card: main inputs · Options (folded, summarized) · Run/Stop ]
+ *   [ inputs card: main inputs · Run/Stop · Options (small row, folded, summarized) ]
  *   [ recent targets ]
  *   [ summary strip: headline numbers ]
  *   [ OUTPUT header (sticky): line count · find ]
@@ -261,12 +261,15 @@ fun ToolScaffold(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
+                            // The options row's own 48dp touch height stands in for bottom padding.
+                            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = if (options != null) 4.dp else 16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         inputs()
-                        if (options != null) OptionsSection(summary = optionsSummary.orEmpty(), content = options)
-                        RunButton(isRunning = running, enabled = canRun, onRun = run, onStop = vm::stop)
+                        Column {
+                            RunButton(isRunning = running, enabled = canRun, onRun = run, onStop = vm::stop)
+                            if (options != null) OptionsSection(summary = optionsSummary.orEmpty(), content = options)
+                        }
                     }
                 }
             }

@@ -22,14 +22,25 @@ fun DnsScreen(onBack: () -> Unit, vm: DnsViewModel = viewModel()) {
     val type by vm.type.collectAsStateWithLifecycle()
     val resolver by vm.resolver.collectAsStateWithLifecycle()
     val tcp by vm.tcp.collectAsStateWithLifecycle()
+    val short by vm.short.collectAsStateWithLifecycle()
+    val doh = DnsEngine.isDoh(resolver)
 
     ToolScaffold(
         vm = vm,
         onBack = onBack,
         canRun = host.isNotBlank(),
-        optionsSummary = stringResource(if (tcp) R.string.options_tcp else R.string.options_udp),
+        optionsSummary = stringResource(if (short) R.string.options_short else R.string.options_full) + " · " +
+            stringResource(
+                when {
+                    doh -> R.string.options_doh
+                    tcp -> R.string.options_tcp
+                    else -> R.string.options_udp
+                }
+            ),
         options = {
-            LabeledSwitch(tcp, { vm.tcp.value = it }, stringResource(R.string.switch_tcp))
+            LabeledSwitch(short, { vm.short.value = it }, stringResource(R.string.switch_short))
+            // DoH always runs over HTTPS; the UDP/TCP choice applies to plain DNS only.
+            if (!doh) LabeledSwitch(tcp, { vm.tcp.value = it }, stringResource(R.string.switch_tcp))
         },
     ) {
         BoundTextField(

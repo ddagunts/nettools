@@ -164,24 +164,18 @@ class ScreenshotTest {
 
     @Test fun dns() {
         // Through the Settings default, which the ViewModel applies when it starts.
-        runBlocking { AppContainer.settings.setDefaultDnsResolver("9.9.9.9") }
+        runBlocking { AppContainer.settings.setDefaultDnsResolver("https://dns.quad9.net/dns-query") }
         val vm = DnsViewModel(SavedStateHandle()).apply {
             host.value = "gmail.com"
             type.value = "MX"
+            // The default +short output: answer data only.
             showOutput(
                 listOf(
-                    Info(";; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 4127"),
-                    Info(";; flags: qr rd ra; QUERY: 1, ANSWER: 5, AUTHORITY: 0, ADDITIONAL: 1"),
-                    Info(""),
-                    Info(";; ANSWER SECTION:"),
-                    Output("gmail.com.  3600  IN  MX  5 gmail-smtp-in.l.google.com."),
-                    Output("gmail.com.  3600  IN  MX  10 alt1.gmail-smtp-in.l.google.com."),
-                    Output("gmail.com.  3600  IN  MX  20 alt2.gmail-smtp-in.l.google.com."),
-                    Output("gmail.com.  3600  IN  MX  30 alt3.gmail-smtp-in.l.google.com."),
-                    Output("gmail.com.  3600  IN  MX  40 alt4.gmail-smtp-in.l.google.com."),
-                    Info(""),
-                    Info(";; SERVER: 9.9.9.9#53, UDP"),
-                    Info(";; Query time: 23 ms"),
+                    Output("5 gmail-smtp-in.l.google.com."),
+                    Output("10 alt1.gmail-smtp-in.l.google.com."),
+                    Output("20 alt2.gmail-smtp-in.l.google.com."),
+                    Output("30 alt3.gmail-smtp-in.l.google.com."),
+                    Output("40 alt4.gmail-smtp-in.l.google.com."),
                     LineEvent.Summary(listOf(Stat("NOERROR", R.string.stat_status, Tone.Good), Stat("5", R.string.stat_answers), Stat("23 ms", R.string.stat_time))),
                     Done("NOERROR"),
                 )

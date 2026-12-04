@@ -13,14 +13,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -145,16 +146,17 @@ fun LabeledSwitch(
 }
 
 /**
- * Advanced options folded behind one row that summarizes them ("Options · 5 packets · Auto").
- * Expansion state survives rotation.
+ * Advanced options folded behind one small row that summarizes them ("Options · 5 packets · Auto").
+ * Sits under the Run button, so the inputs people change every time come first. The row stays
+ * 48dp tall for touch but its text is label-sized. Expansion state survives rotation.
  */
 @Composable
 fun OptionsSection(summary: String, content: @Composable ColumnScope.() -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val rotation by animateFloatAsState(if (expanded) 180f else 0f, label = "chevron")
     val title = stringResource(R.string.options)
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -163,21 +165,27 @@ fun OptionsSection(summary: String, content: @Composable ColumnScope.() -> Unit)
                 .semantics { stateDescription = summary },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(title, style = MaterialTheme.typography.labelLarge)
+            Icon(Icons.Default.Tune, contentDescription = null, tint = muted, modifier = Modifier.size(16.dp))
+            Text(
+                title,
+                style = MaterialTheme.typography.labelMedium,
+                color = muted,
+                modifier = Modifier.padding(start = 6.dp),
+            )
             Text(
                 "  ·  $summary",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium,
+                color = muted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            Icon(Icons.Default.ExpandMore, contentDescription = null, modifier = Modifier.rotate(rotation))
+            Icon(Icons.Default.ExpandMore, contentDescription = null, tint = muted, modifier = Modifier.size(18.dp).rotate(rotation))
         }
         AnimatedVisibility(visible = expanded) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+                modifier = Modifier.padding(bottom = 8.dp),
                 content = content,
             )
         }

@@ -34,7 +34,8 @@ import com.dima.nettools.tools.dns.PublicResolvers
 
 /**
  * DNS resolver choice: the network's own server, a public preset (Cloudflare, Google, Quad9,
- * AdGuard; IPv4 and IPv6), or a custom address. [value] is "" for the network's server.
+ * AdGuard; IPv4, IPv6 and DNS over HTTPS), or a custom address or https:// DoH URL. [value] is ""
+ * for the network's server.
  */
 @Composable
 fun ResolverPicker(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) {
@@ -46,10 +47,13 @@ fun ResolverPicker(value: String, onValueChange: (String) -> Unit, modifier: Mod
 
     val systemLabel = stringResource(R.string.resolver_system)
     val customLabel = stringResource(R.string.resolver_custom)
+    val dohLabel = stringResource(R.string.resolver_doh)
     val selectedLabel = when {
         custom -> customLabel
         trimmed.isEmpty() -> systemLabel
-        else -> PublicResolvers.providerOf(trimmed)?.let { "${it.name} · $trimmed" } ?: trimmed
+        else -> PublicResolvers.providerOf(trimmed)?.let {
+            "${it.name} · ${if (trimmed == it.doh) dohLabel else trimmed}"
+        } ?: trimmed
     }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -81,11 +85,12 @@ fun ResolverPicker(value: String, onValueChange: (String) -> Unit, modifier: Mod
                 )
                 PublicResolvers.providers.forEach { provider ->
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    provider.addresses.forEach { address ->
+                    (provider.addresses + provider.doh).forEach { address ->
+                        val title = if (address == provider.doh) "${provider.name} · $dohLabel" else provider.name
                         DropdownMenuItem(
                             text = {
                                 Column {
-                                    Text(provider.name, style = MaterialTheme.typography.bodyLarge)
+                                    Text(title, style = MaterialTheme.typography.bodyLarge)
                                     Text(
                                         address,
                                         style = MaterialTheme.typography.bodySmall,
@@ -99,7 +104,7 @@ fun ResolverPicker(value: String, onValueChange: (String) -> Unit, modifier: Mod
                                 onValueChange(address)
                                 expanded = false
                             },
-                                )
+                        )
                     }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

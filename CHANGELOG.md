@@ -4,6 +4,15 @@ All notable changes to NetTools. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-03
+
+### Added
+- DNS over HTTPS (RFC 8484): pick the Cloudflare, Google, Quad9 or AdGuard DoH preset, or enter any https:// DoH URL as a custom resolver (also as the default in Settings).
+
+### Changed
+- DNS shows a short answer by default, like `dig +short`: just the record data, or one line saying NXDOMAIN or NODATA. Turn off Short answer in Options for the full dig-style output.
+- Options is now a small row under the Run button in every tool.
+
 ## [1.0.1] - 2026-12-03
 
 ### Fixed
@@ -46,6 +55,7 @@ First public release.
 - TalkBack: status glyphs on output lines are read aloud, swipe-to-delete has a Delete action, and section titles are headings.
 - Faster first launch: the AndroidX Baseline Profiles are installed at startup, and an app-specific profile can be generated with `./gradlew :app:generateBaselineProfile`.
 
-[Unreleased]: ../../compare/v1.0.1...HEAD
+[Unreleased]: ../../compare/v1.1.0...HEAD
+[1.1.0]: ../../compare/v1.0.1...v1.1.0
 [1.0.1]: ../../compare/v1.0.0...v1.0.1
 [1.0.0]: ../../releases/tag/v1.0.0

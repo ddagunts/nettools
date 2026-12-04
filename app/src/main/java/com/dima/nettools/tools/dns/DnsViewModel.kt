@@ -13,6 +13,7 @@ class DnsViewModel(state: SavedStateHandle) : ToolViewModel(Tool.Dns, state) {
     val type = state.getMutableStateFlow("type", "A")
     val resolver = state.getMutableStateFlow("resolver", "")
     val tcp = state.getMutableStateFlow("tcp", false)
+    val short = state.getMutableStateFlow("short", true)
 
     override val primaryInput get() = host
 
@@ -34,6 +35,7 @@ class DnsViewModel(state: SavedStateHandle) : ToolViewModel(Tool.Dns, state) {
                 type = type.value,
                 server = resolver.value,
                 tcp = tcp.value,
+                short = short.value,
             ),
             systemServers = { SystemDns.servers(AppContainer.appContext) },
             emit = emit,
@@ -45,6 +47,7 @@ class DnsViewModel(state: SavedStateHandle) : ToolViewModel(Tool.Dns, state) {
         "type" to type.value,
         "resolver" to resolver.value,
         "tcp" to tcp.value.toString(),
+        "short" to short.value.toString(),
     )
 
     override fun restoreParams(params: Map<String, String>) {
@@ -52,5 +55,6 @@ class DnsViewModel(state: SavedStateHandle) : ToolViewModel(Tool.Dns, state) {
         params["type"]?.let { if (it in DnsEngine.supportedTypes) type.value = it }
         params["resolver"]?.let { resolver.value = it }
         params["tcp"]?.let { tcp.value = it.toBoolean() }
+        params["short"]?.let { short.value = it.toBoolean() }
     }
 }

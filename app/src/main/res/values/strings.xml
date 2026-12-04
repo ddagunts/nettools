@@ -87,7 +87,8 @@
     <string name="resolver_system">This network\'s DNS server</string>
     <string name="resolver_custom">Custom…</string>
     <string name="label_custom_resolver">Resolver address</string>
-    <string name="hint_custom_resolver">IP or host, optional :port</string>
+    <string name="hint_custom_resolver">IP or host, optional :port, or https:// DoH URL</string>
+    <string name="resolver_doh">DNS over HTTPS</string>
     <string name="hint_whois">e.g. example.com, 8.8.8.8, AS15169</string>
     <string name="hint_url">https://example.com/</string>
     <string name="hint_headers">Name: Value (one per line)</string>
@@ -97,6 +98,7 @@
     <string name="switch_beep_timeout">Beep on timeout</string>
     <string name="switch_resolve_names">Resolve hop names (PTR)</string>
     <string name="switch_tcp">Query over TCP</string>
+    <string name="switch_short">Short answer (dig +short)</string>
     <string name="switch_rdap">Use RDAP for domains (recommended)</string>
     <string name="switch_follow_referrals">Follow whois referrals</string>
     <string name="switch_follow_redirects">Follow redirects</string>
@@ -113,6 +115,9 @@
     </plurals>
     <string name="options_udp">UDP</string>
     <string name="options_tcp">TCP</string>
+    <string name="options_doh">DoH</string>
+    <string name="options_short">+short</string>
+    <string name="options_full">full output</string>
     <string name="options_server">server %s</string>
     <string name="options_no_redirects">no redirects</string>
     <string name="about_myip">Asks icanhazip.com for the public IPv4 and IPv6 addresses your traffic comes from.</string>
