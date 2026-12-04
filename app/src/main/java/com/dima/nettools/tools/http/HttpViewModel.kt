@@ -27,6 +27,11 @@ class HttpViewModel(state: SavedStateHandle) : ToolViewModel(Tool.Http, state) {
         userAgent.value = settings.httpUserAgent
     }
 
+    fun selectFamily(value: AddressFamily) {
+        family.value = value
+        rememberChoice { setDefaultFamily(value) }
+    }
+
     override suspend fun execute(emit: (LineEvent) -> Unit) {
         HttpEngine.run(
             HttpInput(

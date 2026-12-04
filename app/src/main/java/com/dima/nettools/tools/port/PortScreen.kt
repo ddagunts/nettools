@@ -22,7 +22,7 @@ fun PortScreen(onBack: () -> Unit, vm: PortViewModel = viewModel()) {
         onBack = onBack,
         canRun = host.isNotBlank() && PortParser.parse(ports).isNotEmpty(),
         optionsSummary = stringResource(family.labelRes),
-        options = { AddressFamilySelector(selected = family, onSelect = { vm.family.value = it }) },
+        options = { AddressFamilySelector(selected = family, onSelect = vm::selectFamily) },
     ) {
         BoundTextField(vm.host, label = stringResource(R.string.label_host), placeholder = stringResource(R.string.hint_host), onDone = vm::start)
         BoundTextField(

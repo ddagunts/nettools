@@ -26,6 +26,17 @@ class DnsViewModel(state: SavedStateHandle) : ToolViewModel(Tool.Dns, state) {
 
     override fun applySettings(settings: AppSettings) {
         resolver.value = settings.defaultDnsResolver
+        if (settings.defaultDnsType in DnsEngine.supportedTypes) type.value = settings.defaultDnsType
+    }
+
+    fun selectType(value: String) {
+        type.value = value
+        rememberChoice { setDefaultDnsType(value) }
+    }
+
+    fun selectResolver(value: String) {
+        resolver.value = value
+        rememberChoice { setDefaultDnsResolver(value) }
     }
 
     override suspend fun execute(emit: (LineEvent) -> Unit) {

@@ -10,6 +10,7 @@ import com.dima.nettools.R
 import com.dima.nettools.core.result.LineEvent
 import com.dima.nettools.core.result.Stat
 import com.dima.nettools.settings.AppSettings
+import com.dima.nettools.settings.SettingsStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -175,6 +176,23 @@ abstract class ToolViewModel(val tool: Tool, protected val state: SavedStateHand
 
     /** Seed inputs from the user's defaults. Called once, before any favorite/history params. */
     protected open fun applySettings(settings: AppSettings) {}
+
+    /**
+     * Saves a choice the user just made (IP version, resolver, record type) as the default, so
+     * tools start with it next time. Only for direct user picks, never for restored favorites.
+     */
+    protected fun rememberChoice(save: suspend SettingsStore.() -> Unit) {
+        viewModelScope.launch {
+            // Finish the write even if the user leaves the screen right after picking.
+            withContext(NonCancellable) {
+                try {
+                    AppContainer.settings.save()
+                } catch (e: Exception) {
+                    Timber.w(e, "could not save choice")
+                }
+            }
+        }
+    }
 
     /* ---------- favorites ---------- */
 

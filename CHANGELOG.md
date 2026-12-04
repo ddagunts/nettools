@@ -4,6 +4,11 @@ All notable changes to NetTools. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-04
+
+### Changed
+- Tools remember your last choices: the IP version you pick in Ping, Traceroute, HTTP or Port check, and the resolver and record type you pick in DNS, are what those tools start with next time. They are saved as the defaults in Settings, which you can still change there.
+
 ## [1.2.0] - 2026-12-03
 
 ### Changed
@@ -62,7 +67,8 @@ First public release.
 - TalkBack: status glyphs on output lines are read aloud, swipe-to-delete has a Delete action, and section titles are headings.
 - Faster first launch: the AndroidX Baseline Profiles are installed at startup, and an app-specific profile can be generated with `./gradlew :app:generateBaselineProfile`.
 
-[Unreleased]: ../../compare/v1.2.0...HEAD
+[Unreleased]: ../../compare/v1.3.0...HEAD
+[1.3.0]: ../../compare/v1.2.0...v1.3.0
 [1.2.0]: ../../compare/v1.1.0...v1.2.0
 [1.1.0]: ../../compare/v1.0.1...v1.1.0
 [1.0.1]: ../../compare/v1.0.0...v1.0.1

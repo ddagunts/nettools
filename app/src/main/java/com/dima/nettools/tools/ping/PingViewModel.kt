@@ -25,6 +25,11 @@ class PingViewModel(state: SavedStateHandle) : ToolViewModel(Tool.Ping, state) {
         family.value = settings.defaultFamily
     }
 
+    fun selectFamily(value: AddressFamily) {
+        family.value = value
+        rememberChoice { setDefaultFamily(value) }
+    }
+
     override suspend fun execute(emit: (LineEvent) -> Unit) {
         PingEngine.run(
             PingInput(

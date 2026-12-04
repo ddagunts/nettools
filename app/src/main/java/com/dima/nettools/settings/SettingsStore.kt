@@ -18,6 +18,7 @@ data class AppSettings(
     val defaultFamily: AddressFamily = AddressFamily.Auto,
     /** Empty = the active network's DNS servers. */
     val defaultDnsResolver: String = "",
+    val defaultDnsType: String = "A",
     val httpUserAgent: String = DEFAULT_USER_AGENT,
     val themeMode: ThemeMode = ThemeMode.Light,
     val dynamicColor: Boolean = false,
@@ -32,6 +33,7 @@ val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(na
 private object Keys {
     val family = stringPreferencesKey("default_family")
     val dnsResolver = stringPreferencesKey("default_dns_resolver")
+    val dnsType = stringPreferencesKey("default_dns_type")
     val httpUserAgent = stringPreferencesKey("http_user_agent")
     val themeMode = stringPreferencesKey("theme_mode")
     val dynamicColor = booleanPreferencesKey("dynamic_color")
@@ -44,6 +46,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
     private fun Preferences.toSettings(): AppSettings = AppSettings(
         defaultFamily = this[Keys.family]?.let(AddressFamily::parse) ?: AddressFamily.Auto,
         defaultDnsResolver = this[Keys.dnsResolver].orEmpty(),
+        defaultDnsType = this[Keys.dnsType] ?: "A",
         httpUserAgent = this[Keys.httpUserAgent]?.takeIf { it.isNotBlank() } ?: AppSettings.DEFAULT_USER_AGENT,
         themeMode = this[Keys.themeMode]?.let { v -> ThemeMode.entries.firstOrNull { it.name == v } } ?: ThemeMode.Light,
         dynamicColor = this[Keys.dynamicColor] ?: false,
@@ -55,6 +58,10 @@ class SettingsStore(private val store: DataStore<Preferences>) {
 
     suspend fun setDefaultDnsResolver(value: String) {
         store.edit { it[Keys.dnsResolver] = value.trim() }
+    }
+
+    suspend fun setDefaultDnsType(value: String) {
+        store.edit { it[Keys.dnsType] = value }
     }
 
     suspend fun setHttpUserAgent(value: String) {

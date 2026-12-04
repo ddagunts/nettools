@@ -46,7 +46,7 @@ fun HttpScreen(onBack: () -> Unit, vm: HttpViewModel = viewModel()) {
                 maxLines = 6,
                 keyboardType = KeyboardType.Ascii,
             )
-            AddressFamilySelector(selected = family, onSelect = { vm.family.value = it })
+            AddressFamilySelector(selected = family, onSelect = vm::selectFamily)
             LabeledSwitch(follow, { vm.followRedirects.value = it }, stringResource(R.string.switch_follow_redirects))
         },
     ) {

@@ -46,6 +46,10 @@ class ToolViewModelTest {
         override fun canRun() = host.value.isNotBlank()
         override fun targetLabel() = host.value
         override fun applySettings(settings: AppSettings) { family.value = settings.defaultFamily }
+        fun selectFamily(value: AddressFamily) {
+            family.value = value
+            rememberChoice { setDefaultFamily(value) }
+        }
         override fun captureParams() = mapOf("host" to host.value)
         override fun restoreParams(params: Map<String, String>) { params["host"]?.let { host.value = it } }
         override suspend fun execute(emit: (LineEvent) -> Unit) {
@@ -82,6 +86,25 @@ class ToolViewModelTest {
     @Test fun `applies settings defaults on first creation`() {
         val vm = FakeVm(SavedStateHandle())
         awaitCondition { vm.family.value == AddressFamily.V6 }
+    }
+
+    @Test fun `a picked address family becomes the default for the next screen`() {
+        val vm = FakeVm(SavedStateHandle())
+        awaitCondition { vm.family.value == AddressFamily.V6 }
+        vm.selectFamily(AddressFamily.V4)
+        awaitCondition { runBlocking { AppContainer.settings.state.first().defaultFamily } == AddressFamily.V4 }
+        val next = FakeVm(SavedStateHandle())
+        awaitCondition { next.family.value == AddressFamily.V4 }
+    }
+
+    @Test fun `restoring a history entry does not change the defaults`() {
+        runBlocking {
+            AppContainer.historyRepository.record(Tool.Ping, "1.1.1.1", "s", mapOf("host" to "1.1.1.1", "family" to "V4"), listOf(LineEvent.Output("x")))
+        }
+        val id = runBlocking { AppContainer.historyRepository.observeList().first().single().id }
+        val vm = FakeVm(SavedStateHandle(mapOf(Tool.ARG_HIST to id)))
+        awaitCondition { vm.host.value == "1.1.1.1" }
+        assertEquals(AddressFamily.V6, runBlocking { AppContainer.settings.state.first().defaultFamily })
     }
 
     @Test fun `stop ends the run, marks it stopped and records history once`() {

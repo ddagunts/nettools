@@ -33,7 +33,7 @@ fun TracerouteScreen(onBack: () -> Unit, vm: TracerouteViewModel = viewModel()) 
                 keyboardType = KeyboardType.Number,
                 filter = { it.filter(Char::isDigit).take(2) },
             )
-            AddressFamilySelector(selected = family, onSelect = { vm.family.value = it })
+            AddressFamilySelector(selected = family, onSelect = vm::selectFamily)
             LabeledSwitch(resolveNames, { vm.resolveNames.value = it }, stringResource(R.string.switch_resolve_names))
         },
     ) {

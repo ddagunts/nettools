@@ -24,6 +24,11 @@ class TracerouteViewModel(state: SavedStateHandle) : ToolViewModel(Tool.Tracerou
         family.value = settings.defaultFamily
     }
 
+    fun selectFamily(value: AddressFamily) {
+        family.value = value
+        rememberChoice { setDefaultFamily(value) }
+    }
+
     override suspend fun execute(emit: (LineEvent) -> Unit) {
         TracerouteEngine.run(
             TracerouteInput(

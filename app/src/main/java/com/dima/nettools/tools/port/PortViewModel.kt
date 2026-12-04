@@ -22,6 +22,11 @@ class PortViewModel(state: SavedStateHandle) : ToolViewModel(Tool.Port, state) {
         family.value = settings.defaultFamily
     }
 
+    fun selectFamily(value: AddressFamily) {
+        family.value = value
+        rememberChoice { setDefaultFamily(value) }
+    }
+
     override suspend fun execute(emit: (LineEvent) -> Unit) {
         val parsed = PortParser.parse(ports.value)
         if (parsed.isEmpty()) {

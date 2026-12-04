@@ -49,7 +49,7 @@ fun DnsScreen(onBack: () -> Unit, vm: DnsViewModel = viewModel()) {
             placeholder = stringResource(R.string.hint_dns_name),
             onDone = vm::start,
         )
-        ResolverPicker(value = resolver, onValueChange = { vm.resolver.value = it })
+        ResolverPicker(value = resolver, onValueChange = vm::selectResolver)
         Column {
             Text(
                 stringResource(R.string.label_record_type),
@@ -58,7 +58,7 @@ fun DnsScreen(onBack: () -> Unit, vm: DnsViewModel = viewModel()) {
             )
             ChipRow {
                 DnsEngine.supportedTypes.forEach { t ->
-                    FilterChip(selected = type == t, onClick = { vm.type.value = t }, label = { Text(t) })
+                    FilterChip(selected = type == t, onClick = { vm.selectType(t) }, label = { Text(t) })
                 }
             }
         }
