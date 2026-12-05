@@ -12,7 +12,7 @@ plugins {
  * Version: 1.2.3 from the release tag (v1.2.3) via -PversionName=1.2.3; versionCode = 10203.
  * Pre-release suffixes (1.2.3-rc1) keep the versionCode of 1.2.3, so a final release must bump it.
  */
-val appVersionName: String = providers.gradleProperty("versionName").getOrElse("1.3.0")
+val appVersionName: String = providers.gradleProperty("versionName").getOrElse("1.4.0")
 val appVersionCode: Int = appVersionName.substringBefore('-').split('.').let { parts ->
     require(parts.size == 3) { "versionName must look like 1.2.3, got $appVersionName" }
     val (major, minor, patch) = parts.map(String::toInt)

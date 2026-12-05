@@ -4,6 +4,8 @@ All notable changes to NetTools. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-04
+
 ### Changed
 - Ping: new sounds for replies (a soft, high pluck) and timeouts (two lower, buzzier falling notes) instead of the system beeps. "Sound on reply" and "Sound on timeout" in Options turn each on or off, and are remembered. When Ping falls back to the system ping, only replies make a sound.
 
@@ -70,7 +72,8 @@ First public release.
 - TalkBack: status glyphs on output lines are read aloud, swipe-to-delete has a Delete action, and section titles are headings.
 - Faster first launch: the AndroidX Baseline Profiles are installed at startup, and an app-specific profile can be generated with `./gradlew :app:generateBaselineProfile`.
 
-[Unreleased]: ../../compare/v1.3.0...HEAD
+[Unreleased]: ../../compare/v1.4.0...HEAD
+[1.4.0]: ../../compare/v1.3.0...v1.4.0
 [1.3.0]: ../../compare/v1.2.0...v1.3.0
 [1.2.0]: ../../compare/v1.1.0...v1.2.0
 [1.1.0]: ../../compare/v1.0.1...v1.1.0
