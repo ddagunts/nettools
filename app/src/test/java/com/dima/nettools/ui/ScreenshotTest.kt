@@ -164,10 +164,12 @@ class ScreenshotTest {
 
     @Test fun dns() {
         // Through the Settings default, which the ViewModel applies when it starts.
-        runBlocking { AppContainer.settings.setDefaultDnsResolver("https://dns.quad9.net/dns-query") }
+        runBlocking {
+            AppContainer.settings.setDefaultDnsResolver("https://dns.quad9.net/dns-query")
+            AppContainer.settings.setDefaultDnsType("MX")
+        }
         val vm = DnsViewModel(SavedStateHandle()).apply {
             host.value = "gmail.com"
-            type.value = "MX"
             // The default +short output: answer data only.
             showOutput(
                 listOf(

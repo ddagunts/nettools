@@ -1,7 +1,5 @@
 package com.dima.nettools.tools.ping
 
-import android.media.AudioManager
-import android.media.ToneGenerator
 import com.dima.nettools.core.AddressFamily
 import com.dima.nettools.core.fmt
 import com.dima.nettools.core.net.IcmpSocket
@@ -69,14 +67,7 @@ object PingEngine {
 
         val rtts = mutableListOf<Double>()
         var sent = 0
-        val tone = if (input.audibleReply || input.audibleTimeout) {
-            try {
-                ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80)
-            } catch (e: RuntimeException) {
-                emit(LineEvent.Warn("audio unavailable: ${e.message}"))
-                null
-            }
-        } else null
+        val sounds = openSounds(input, emit)
 
         try {
             val payload = ByteArray(payloadSize) { (0x10 + (it and 0x3F)).toByte() }
@@ -107,13 +98,13 @@ object PingEngine {
                         rtts += rtt
                         val from = got.from?.hostAddress ?: addr.hostAddress
                         emit(LineEvent.Output(fmt("%d bytes from %s: icmp_seq=%d time=%.2f ms", got.length, from, seq, rtt)))
-                        if (input.audibleReply) tone?.startTone(ToneGenerator.TONE_PROP_BEEP, 80)
+                        sounds?.playReply()
                         matched = true
                     }
                 }
                 if (!matched) {
                     emit(LineEvent.Warn("icmp_seq=$seq timeout"))
-                    if (input.audibleTimeout) tone?.startTone(ToneGenerator.TONE_PROP_NACK, 350)
+                    sounds?.playTimeout()
                 }
                 emit(PingStats(sent, rtts.size, rtts).summary())
                 if (seq < input.count) {
@@ -123,7 +114,7 @@ object PingEngine {
             }
         } finally {
             socket.close()
-            tone?.release()
+            sounds?.release()
         }
 
         val stats = PingStats(sent, rtts.size, rtts)
@@ -148,11 +139,28 @@ object PingEngine {
             addr.hostAddress ?: input.target,
         )
         var statsSection = false
-        val exit = SystemPing.run(args) { line, _ ->
-            if (line.startsWith("---")) statsSection = true
-            emit(if (statsSection || line.startsWith("PING")) LineEvent.Info(line) else LineEvent.Output(line))
+        val sounds = openSounds(input, emit)
+        val exit = try {
+            SystemPing.run(args) { line, _ ->
+                if (line.startsWith("---")) statsSection = true
+                emit(if (statsSection || line.startsWith("PING")) LineEvent.Info(line) else LineEvent.Output(line))
+                // The system ping doesn't report individual timeouts, so only replies can sound here.
+                if (!statsSection && " bytes from " in line) sounds?.playReply()
+            }
+        } finally {
+            sounds?.release()
         }
         if (exit != 0) emit(LineEvent.Warn("no replies"))
         emit(LineEvent.Done())
+    }
+
+    private fun openSounds(input: PingInput, emit: (LineEvent) -> Unit): PingSounds? {
+        if (!input.audibleReply && !input.audibleTimeout) return null
+        return try {
+            PingSounds.create(reply = input.audibleReply, timeout = input.audibleTimeout)
+        } catch (e: RuntimeException) {
+            emit(LineEvent.Warn("audio unavailable: ${e.message}"))
+            null
+        }
     }
 }

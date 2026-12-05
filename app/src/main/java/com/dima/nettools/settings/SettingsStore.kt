@@ -19,6 +19,8 @@ data class AppSettings(
     /** Empty = the active network's DNS servers. */
     val defaultDnsResolver: String = "",
     val defaultDnsType: String = "A",
+    val pingSoundReply: Boolean = false,
+    val pingSoundTimeout: Boolean = false,
     val httpUserAgent: String = DEFAULT_USER_AGENT,
     val themeMode: ThemeMode = ThemeMode.Light,
     val dynamicColor: Boolean = false,
@@ -34,6 +36,8 @@ private object Keys {
     val family = stringPreferencesKey("default_family")
     val dnsResolver = stringPreferencesKey("default_dns_resolver")
     val dnsType = stringPreferencesKey("default_dns_type")
+    val pingSoundReply = booleanPreferencesKey("ping_sound_reply")
+    val pingSoundTimeout = booleanPreferencesKey("ping_sound_timeout")
     val httpUserAgent = stringPreferencesKey("http_user_agent")
     val themeMode = stringPreferencesKey("theme_mode")
     val dynamicColor = booleanPreferencesKey("dynamic_color")
@@ -47,6 +51,8 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         defaultFamily = this[Keys.family]?.let(AddressFamily::parse) ?: AddressFamily.Auto,
         defaultDnsResolver = this[Keys.dnsResolver].orEmpty(),
         defaultDnsType = this[Keys.dnsType] ?: "A",
+        pingSoundReply = this[Keys.pingSoundReply] ?: false,
+        pingSoundTimeout = this[Keys.pingSoundTimeout] ?: false,
         httpUserAgent = this[Keys.httpUserAgent]?.takeIf { it.isNotBlank() } ?: AppSettings.DEFAULT_USER_AGENT,
         themeMode = this[Keys.themeMode]?.let { v -> ThemeMode.entries.firstOrNull { it.name == v } } ?: ThemeMode.Light,
         dynamicColor = this[Keys.dynamicColor] ?: false,
@@ -62,6 +68,13 @@ class SettingsStore(private val store: DataStore<Preferences>) {
 
     suspend fun setDefaultDnsType(value: String) {
         store.edit { it[Keys.dnsType] = value }
+    }
+
+    suspend fun setPingSounds(reply: Boolean, timeout: Boolean) {
+        store.edit {
+            it[Keys.pingSoundReply] = reply
+            it[Keys.pingSoundTimeout] = timeout
+        }
     }
 
     suspend fun setHttpUserAgent(value: String) {

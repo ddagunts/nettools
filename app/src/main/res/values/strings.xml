@@ -81,8 +81,8 @@
     <string name="hint_headers">Name: Value (one per line)</string>
     <string name="hint_host">e.g. example.com</string>
     <string name="hint_ports" tools:ignore="TypographyDashes">22,80,443 or 8000-8010 (max %d)</string>
-    <string name="switch_beep_reply">Beep on reply</string>
-    <string name="switch_beep_timeout">Beep on timeout</string>
+    <string name="switch_sound_reply">Sound on reply</string>
+    <string name="switch_sound_timeout">Sound on timeout</string>
     <string name="switch_resolve_names">Resolve hop names (PTR)</string>
     <string name="switch_tcp">Query over TCP</string>
     <string name="switch_short">Short answer (dig +short)</string>

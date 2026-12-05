@@ -4,6 +4,9 @@ All notable changes to NetTools. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Changed
+- Ping: new sounds for replies (a soft, high pluck) and timeouts (two lower, buzzier falling notes) instead of the system beeps. "Sound on reply" and "Sound on timeout" in Options turn each on or off, and are remembered. When Ping falls back to the system ping, only replies make a sound.
+
 ## [1.3.0] - 2026-12-04
 
 ### Changed

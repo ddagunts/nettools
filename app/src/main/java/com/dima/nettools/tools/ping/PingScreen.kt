@@ -35,8 +35,8 @@ fun PingScreen(onBack: () -> Unit, vm: PingViewModel = viewModel()) {
                 filter = { it.filter(Char::isDigit).take(4) },
             )
             AddressFamilySelector(selected = family, onSelect = vm::selectFamily)
-            LabeledSwitch(audibleReply, { vm.audibleReply.value = it }, stringResource(R.string.switch_beep_reply))
-            LabeledSwitch(audibleTimeout, { vm.audibleTimeout.value = it }, stringResource(R.string.switch_beep_timeout))
+            LabeledSwitch(audibleReply, vm::setReplySound, stringResource(R.string.switch_sound_reply))
+            LabeledSwitch(audibleTimeout, vm::setTimeoutSound, stringResource(R.string.switch_sound_timeout))
         },
     ) {
         BoundTextField(

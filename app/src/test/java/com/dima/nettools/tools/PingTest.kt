@@ -1,5 +1,6 @@
 package com.dima.nettools.tools
 
+import com.dima.nettools.tools.ping.PingSounds
 import com.dima.nettools.tools.ping.PingStats
 import com.dima.nettools.tools.traceroute.PingOutputParser
 import com.dima.nettools.tools.traceroute.PingOutputParser.Event
@@ -10,6 +11,19 @@ import org.junit.Test
 import java.util.Locale
 
 class PingTest {
+    @Test fun `ping sounds are short, unclipped and click-free`() {
+        for ((samples, ms) in listOf(PingSounds.replySamples() to PingSounds.REPLY_MS, PingSounds.timeoutSamples() to PingSounds.TIMEOUT_MS)) {
+            assertEquals(PingSounds.SAMPLE_RATE * ms / 1000, samples.size)
+            val peak = samples.maxOf { kotlin.math.abs(it.toInt()) }
+            assertTrue("audible, peak=$peak", peak > Short.MAX_VALUE / 10)
+            assertTrue("not clipped, peak=$peak", peak < Short.MAX_VALUE * 0.9)
+            assertTrue("starts silent", kotlin.math.abs(samples.first().toInt()) < 50)
+            assertTrue("ends silent", kotlin.math.abs(samples.last().toInt()) < 50)
+        }
+        // Both fit between pings sent once a second.
+        assertTrue(PingSounds.REPLY_MS + PingSounds.TIMEOUT_MS < 1000)
+    }
+
     @Test fun `stats match iputils`() {
         val s = PingStats(sent = 4, received = 3, rttsMs = listOf(10.0, 20.0, 30.0))
         assertEquals(25, s.lossPercent)

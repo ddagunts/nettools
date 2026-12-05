@@ -23,6 +23,24 @@ class PingViewModel(state: SavedStateHandle) : ToolViewModel(Tool.Ping, state) {
 
     override fun applySettings(settings: AppSettings) {
         family.value = settings.defaultFamily
+        audibleReply.value = settings.pingSoundReply
+        audibleTimeout.value = settings.pingSoundTimeout
+    }
+
+    fun setReplySound(on: Boolean) {
+        audibleReply.value = on
+        rememberSounds()
+    }
+
+    fun setTimeoutSound(on: Boolean) {
+        audibleTimeout.value = on
+        rememberSounds()
+    }
+
+    private fun rememberSounds() {
+        val reply = audibleReply.value
+        val timeout = audibleTimeout.value
+        rememberChoice { setPingSounds(reply, timeout) }
     }
 
     fun selectFamily(value: AddressFamily) {
