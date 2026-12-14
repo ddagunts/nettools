@@ -16,6 +16,8 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -38,6 +40,8 @@ import com.dima.nettools.tools.ping.PingScreen
 import com.dima.nettools.tools.port.PortScreen
 import com.dima.nettools.tools.traceroute.TracerouteScreen
 import com.dima.nettools.tools.whois.WhoisScreen
+import com.dima.nettools.ui.common.LocalToolLauncher
+import com.dima.nettools.ui.common.ToolLauncher
 import com.dima.nettools.ui.screens.FavoritesScreen
 import com.dima.nettools.ui.screens.HistoryDetailScreen
 import com.dima.nettools.ui.screens.HistoryScreen
@@ -58,72 +62,80 @@ fun NetToolsApp() {
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
 
-    Scaffold(
-        // Each screen draws its own top bar (and status-bar inset); this Scaffold only owns the bottom bar.
-        contentWindowInsets = WindowInsets(0),
-        bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                topDestinations.forEach { dest ->
-                    val selected = backStack?.destination?.hierarchy?.any { it.route == dest.route } == true
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = {
-                            nav.navigate(dest.route) {
-                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = { Icon(dest.icon, contentDescription = null) },
-                        label = { Text(stringResource(dest.label)) },
+    // Lets any output view open another tool on an address it shows (tap an IP → ping it).
+    val launcher = remember(nav) {
+        ToolLauncher { tool, prefill -> nav.navigate(tool.destination(autorun = true, prefill = prefill)) }
+    }
+
+    CompositionLocalProvider(LocalToolLauncher provides launcher) {
+        Scaffold(
+            // Each screen draws its own top bar (and status-bar inset); this Scaffold only owns the bottom bar.
+            contentWindowInsets = WindowInsets(0),
+            bottomBar = {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                    topDestinations.forEach { dest ->
+                        val selected = backStack?.destination?.hierarchy?.any { it.route == dest.route } == true
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = {
+                                nav.navigate(dest.route) {
+                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = { Icon(dest.icon, contentDescription = null) },
+                            label = { Text(stringResource(dest.label)) },
+                        )
+                    }
+                }
+            },
+        ) { padding ->
+            NavHost(
+                navController = nav,
+                startDestination = TopDest.Tools.route,
+                modifier = Modifier
+                    .padding(padding)
+                    .consumeWindowInsets(padding),
+            ) {
+                composable(TopDest.Tools.route) {
+                    ToolsHomeScreen(
+                        onPick = { nav.navigate(it.destination()) },
+                        onOpenRecent = { tool, id -> nav.navigate(tool.destination(historyId = id)) },
                     )
                 }
-            }
-        },
-    ) { padding ->
-        NavHost(
-            navController = nav,
-            startDestination = TopDest.Tools.route,
-            modifier = Modifier
-                .padding(padding)
-                .consumeWindowInsets(padding),
-        ) {
-            composable(TopDest.Tools.route) {
-                ToolsHomeScreen(
-                    onPick = { nav.navigate(it.destination()) },
-                    onOpenRecent = { tool, id -> nav.navigate(tool.destination(historyId = id)) },
-                )
-            }
-            composable(TopDest.History.route) {
-                HistoryScreen(onOpen = { id -> nav.navigate("history/$id") })
-            }
-            composable(
-                "history/{id}",
-                arguments = listOf(navArgument("id") { type = NavType.LongType }),
-            ) { entry ->
-                HistoryDetailScreen(
-                    id = entry.arguments?.getLong("id") ?: -1L,
-                    onBack = { nav.popBackStack() },
-                    onRunAgain = { tool, id, autorun -> nav.navigate(tool.destination(historyId = id, autorun = autorun)) },
-                )
-            }
-            composable(TopDest.Favorites.route) {
-                FavoritesScreen(
-                    onOpen = { tool, id, autorun -> nav.navigate(tool.destination(favoriteId = id, autorun = autorun)) },
-                )
-            }
-            composable(TopDest.Settings.route) { SettingsScreen() }
-
-            Tool.entries.forEach { tool ->
+                composable(TopDest.History.route) {
+                    HistoryScreen(onOpen = { id -> nav.navigate("history/$id") })
+                }
                 composable(
-                    tool.routePattern,
-                    arguments = listOf(
-                        navArgument(Tool.ARG_FAV) { type = NavType.LongType; defaultValue = -1L },
-                        navArgument(Tool.ARG_HIST) { type = NavType.LongType; defaultValue = -1L },
-                        navArgument(Tool.ARG_AUTORUN) { type = NavType.BoolType; defaultValue = false },
-                    ),
-                ) {
-                    ToolScreen(tool, onBack = { nav.popBackStack() })
+                    "history/{id}",
+                    arguments = listOf(navArgument("id") { type = NavType.LongType }),
+                ) { entry ->
+                    HistoryDetailScreen(
+                        id = entry.arguments?.getLong("id") ?: -1L,
+                        onBack = { nav.popBackStack() },
+                        onRunAgain = { tool, id, autorun -> nav.navigate(tool.destination(historyId = id, autorun = autorun)) },
+                    )
+                }
+                composable(TopDest.Favorites.route) {
+                    FavoritesScreen(
+                        onOpen = { tool, id, autorun -> nav.navigate(tool.destination(favoriteId = id, autorun = autorun)) },
+                    )
+                }
+                composable(TopDest.Settings.route) { SettingsScreen() }
+
+                Tool.entries.forEach { tool ->
+                    composable(
+                        tool.routePattern,
+                        arguments = listOf(
+                            navArgument(Tool.ARG_FAV) { type = NavType.LongType; defaultValue = -1L },
+                            navArgument(Tool.ARG_HIST) { type = NavType.LongType; defaultValue = -1L },
+                            navArgument(Tool.ARG_AUTORUN) { type = NavType.BoolType; defaultValue = false },
+                            navArgument(Tool.ARG_PREFILL) { type = NavType.StringType; nullable = true; defaultValue = null },
+                        ),
+                    ) {
+                        ToolScreen(tool, onBack = { nav.popBackStack() })
+                    }
                 }
             }
         }

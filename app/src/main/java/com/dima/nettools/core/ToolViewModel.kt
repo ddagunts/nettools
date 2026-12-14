@@ -90,6 +90,7 @@ abstract class ToolViewModel(val tool: Tool, protected val state: SavedStateHand
             else -> null
         }
         if (paramsJson != null) restoreParams(ParamsCodec.decode(paramsJson))
+        state.get<String>(Tool.ARG_PREFILL)?.let { restoreParams(ParamsCodec.decode(it)) }
         if (state.get<Boolean>(Tool.ARG_AUTORUN) == true) start()
     }
 

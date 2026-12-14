@@ -41,6 +41,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -51,10 +52,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dima.nettools.AppContainer
 import com.dima.nettools.R
 import com.dima.nettools.core.Tool
+import com.dima.nettools.core.net.NetTarget
+import com.dima.nettools.ui.common.AddressActionsSheet
 import com.dima.nettools.ui.common.NtCard
 import com.dima.nettools.ui.common.ToolIcon
 import com.dima.nettools.ui.common.copyText
 import com.dima.nettools.ui.common.needsCopyConfirmation
+import com.dima.nettools.ui.common.outputText
 import com.dima.nettools.ui.common.shareText
 import com.dima.nettools.ui.theme.OutputTextStyle
 import kotlinx.coroutines.launch
@@ -72,6 +76,9 @@ fun HistoryDetailScreen(id: Long, onBack: () -> Unit, onRunAgain: (tool: Tool, h
     val tool = entry?.let { Tool.fromKey(it.tool) }
     val lines = remember(entry?.output) { entry?.output?.lines().orEmpty() }
     val copied = stringResource(R.string.msg_copied)
+    var target by remember { mutableStateOf<NetTarget?>(null) }
+    val onTarget = remember { { t: NetTarget -> target = t } }
+    val linkColor = MaterialTheme.colorScheme.primary
 
     // Deleted from another screen (or here): leave.
     var seen by remember { mutableStateOf(false) }
@@ -163,9 +170,12 @@ fun HistoryDetailScreen(id: Long, onBack: () -> Unit, onRunAgain: (tool: Tool, h
                 Spacer(Modifier.fillMaxWidth().height(12.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)))
             }
             items(lines.size, contentType = { "line" }) { i ->
+                val text = remember(lines[i], linkColor) {
+                    outputText(lines[i].ifEmpty { " " }, query = "", highlight = Color.Unspecified, linkColor = linkColor, onTarget = onTarget)
+                }
                 SelectionContainer {
                     Text(
-                        lines[i].ifEmpty { " " },
+                        text,
                         style = OutputTextStyle,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
@@ -178,6 +188,13 @@ fun HistoryDetailScreen(id: Long, onBack: () -> Unit, onRunAgain: (tool: Tool, h
             item(key = "bottom") {
                 Spacer(Modifier.fillMaxWidth().height(12.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)))
             }
+        }
+        target?.let { t ->
+            AddressActionsSheet(
+                target = t,
+                onDismiss = { target = null },
+                onCopied = { msg -> scope.launch { snackbar.showSnackbar(msg) } },
+            )
         }
     }
 }

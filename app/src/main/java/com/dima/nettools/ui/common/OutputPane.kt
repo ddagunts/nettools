@@ -23,13 +23,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.dima.nettools.R
+import com.dima.nettools.core.net.NetTarget
 import com.dima.nettools.core.result.LineEvent
 import com.dima.nettools.core.result.Stat
 import com.dima.nettools.core.result.Tone
@@ -47,6 +45,7 @@ fun OutputRow(
     query: String,
     isCurrentMatch: Boolean,
     modifier: Modifier = Modifier,
+    onTarget: ((NetTarget) -> Unit)? = null,
 ) {
     val color: Color
     val spokenKind: String?
@@ -57,7 +56,10 @@ fun OutputRow(
         else -> { color = MaterialTheme.colorScheme.onSurface; spokenKind = null }
     }
     val highlight = MaterialTheme.colorScheme.primaryContainer
-    val text = remember(line.text, query, highlight) { highlightMatches(line.text.ifEmpty { " " }, query, highlight) }
+    val linkColor = MaterialTheme.colorScheme.primary
+    val text = remember(line.text, query, highlight, linkColor, onTarget) {
+        outputText(line.text.ifEmpty { " " }, query, highlight, linkColor, onTarget)
+    }
     SelectionContainer(
         modifier = modifier
             .fillMaxWidth()
@@ -72,20 +74,6 @@ fun OutputRow(
             softWrap = wrap,
             modifier = if (wrap) Modifier else Modifier.horizontalScroll(rememberScrollState()),
         )
-    }
-}
-
-private fun highlightMatches(text: String, query: String, color: Color): AnnotatedString {
-    if (query.isBlank()) return AnnotatedString(text)
-    return buildAnnotatedString {
-        append(text)
-        var from = 0
-        while (true) {
-            val i = text.indexOf(query, from, ignoreCase = true)
-            if (i < 0) break
-            addStyle(SpanStyle(background = color), i, i + query.length)
-            from = i + query.length
-        }
     }
 }
 

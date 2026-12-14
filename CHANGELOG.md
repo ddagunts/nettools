@@ -4,6 +4,11 @@ All notable changes to NetTools. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Added
+- Tap an IP address or host name in any tool's output (or in a saved history entry) to act on it.
+  - An IP address: copy it, ping or traceroute it, check its ports, look up its reverse DNS (PTR) or its Whois. Ping, Traceroute and Port check use the address's own IP version and start right away.
+  - A host name: copy it; ping, traceroute or port-check it with IPv4 and IPv6 buttons (or tap the row for your default); look up its A or AAAA records; send it an HTTPS request; or look up the Whois of its registered domain (www.example.co.uk → example.co.uk).
+
 ## [1.4.0] - 2026-12-04
 
 ### Changed

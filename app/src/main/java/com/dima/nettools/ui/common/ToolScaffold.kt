@@ -91,6 +91,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dima.nettools.R
 import com.dima.nettools.core.ToolViewModel
+import com.dima.nettools.core.net.NetTarget
 import kotlinx.coroutines.launch
 
 /**
@@ -129,6 +130,8 @@ fun ToolScaffold(
     var findOpen by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var matchIndex by remember { mutableIntStateOf(0) }
+    var target by remember { mutableStateOf<NetTarget?>(null) }
+    val onTarget = remember { { t: NetTarget -> target = t } }
 
     val title = stringResource(vm.tool.title)
     val shareSubject = stringResource(R.string.share_subject, title)
@@ -303,10 +306,17 @@ fun ToolScaffold(
             } else {
                 val current = matches.getOrNull(matchIndex)
                 itemsIndexed(lines, key = { i, _ -> i }, contentType = { _, _ -> "line" }) { i, line ->
-                    OutputRow(line, wrap = wrap, query = if (findOpen) query else "", isCurrentMatch = i == current)
+                    OutputRow(line, wrap = wrap, query = if (findOpen) query else "", isCurrentMatch = i == current, onTarget = onTarget)
                 }
             }
             item(key = "footer", contentType = "footer") { OutputFooter() }
+        }
+        target?.let { t ->
+            AddressActionsSheet(
+                target = t,
+                onDismiss = { target = null },
+                onCopied = { msg -> scope.launch { snackbar.showSnackbar(msg) } },
+            )
         }
     }
 }

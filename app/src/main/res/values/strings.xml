@@ -49,6 +49,24 @@
     <string name="msg_already_favorite">Already in Favorites</string>
     <string name="msg_favorite_failed">Couldn\'t save favorite</string>
     <string name="msg_copied">Output copied</string>
+    <string name="msg_address_copied">Address copied</string>
+    <string name="action_copy_address">Copy address</string>
+    <string name="address_v4">IPv4 address</string>
+    <string name="address_v6">IPv6 address</string>
+    <string name="address_ping">Ping over %1$s</string>
+    <string name="address_traceroute">Traceroute over %1$s</string>
+    <string name="address_ports">Check ports over %1$s</string>
+    <string name="address_ptr">Reverse DNS (PTR)</string>
+    <string name="msg_name_copied">Name copied</string>
+    <string name="action_copy_name">Copy name</string>
+    <string name="name_host">Host name</string>
+    <string name="name_ports">Check ports</string>
+    <string name="name_dns">DNS lookup</string>
+    <string name="name_https">HTTPS request</string>
+    <string name="name_whois">Whois %1$s</string>
+    <!-- Spoken label of a small IPv4/IPv6 (or A/AAAA) button next to an action, e.g. "Ping over IPv6". -->
+    <string name="name_action_over">%1$s over %2$s</string>
+    <string name="name_dns_type">%1$s: %2$s records</string>
 
     <!-- Line kinds (spoken by TalkBack before the line) -->
     <string name="line_warning">Warning</string>
