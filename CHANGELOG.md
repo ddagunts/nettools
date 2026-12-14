@@ -4,6 +4,8 @@ All notable changes to NetTools. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-14
+
 ### Changed
 - No animations: screens switch at once instead of cross-fading, Options opens and closes at once, list items no longer slide into place, Find jumps straight to each match, snackbars appear without fading, and the address/host-name panel appears without sliding up.
 
@@ -82,7 +84,8 @@ First public release.
 - TalkBack: status glyphs on output lines are read aloud, swipe-to-delete has a Delete action, and section titles are headings.
 - Faster first launch: the AndroidX Baseline Profiles are installed at startup, and an app-specific profile can be generated with `./gradlew :app:generateBaselineProfile`.
 
-[Unreleased]: ../../compare/v1.5.0...HEAD
+[Unreleased]: ../../compare/v1.6.0...HEAD
+[1.6.0]: ../../compare/v1.5.0...v1.6.0
 [1.5.0]: ../../compare/v1.4.0...v1.5.0
 [1.4.0]: ../../compare/v1.3.0...v1.4.0
 [1.3.0]: ../../compare/v1.2.0...v1.3.0
