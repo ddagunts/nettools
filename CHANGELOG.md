@@ -4,6 +4,8 @@ All notable changes to NetTools. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-14
+
 ### Added
 - Tap an IP address or host name in any tool's output (or in a saved history entry) to act on it.
   - An IP address: copy it, ping or traceroute it, check its ports, look up its reverse DNS (PTR) or its Whois. Ping, Traceroute and Port check use the address's own IP version and start right away.
@@ -77,7 +79,8 @@ First public release.
 - TalkBack: status glyphs on output lines are read aloud, swipe-to-delete has a Delete action, and section titles are headings.
 - Faster first launch: the AndroidX Baseline Profiles are installed at startup, and an app-specific profile can be generated with `./gradlew :app:generateBaselineProfile`.
 
-[Unreleased]: ../../compare/v1.4.0...HEAD
+[Unreleased]: ../../compare/v1.5.0...HEAD
+[1.5.0]: ../../compare/v1.4.0...v1.5.0
 [1.4.0]: ../../compare/v1.3.0...v1.4.0
 [1.3.0]: ../../compare/v1.2.0...v1.3.0
 [1.2.0]: ../../compare/v1.1.0...v1.2.0
