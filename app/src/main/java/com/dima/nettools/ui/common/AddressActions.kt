@@ -1,12 +1,17 @@
 package com.dima.nettools.ui.common
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -17,14 +22,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -40,6 +45,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import com.dima.nettools.R
 import com.dima.nettools.core.AddressFamily
 import com.dima.nettools.core.Tool
@@ -96,19 +103,45 @@ fun outputText(
  * right away. An IP address has one IP version, so its tools run over that; a name can go either
  * way, so its tools offer IPv4 and IPv6 buttons (tapping the row itself uses the tool's default).
  *
+ * Shown as a panel at the bottom of the screen over a dimmed backdrop. It appears and goes away
+ * at once (no slide, unlike Material's bottom sheet); Back or a tap outside closes it.
+ *
  * [onCopied] gets the confirmation to show, on Android versions that don't show their own.
  */
 @Composable
 fun AddressActionsSheet(target: NetTarget, onDismiss: () -> Unit, onCopied: (String) -> Unit) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
+            .clickable(interactionSource = null, indication = null, onClick = onDismiss),
+    ) {
+        Popup(
+            alignment = Alignment.BottomCenter,
+            onDismissRequest = onDismiss,
+            properties = PopupProperties(focusable = true),
+        ) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                ActionsContent(target, onDismiss, onCopied)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActionsContent(target: NetTarget, onDismiss: () -> Unit, onCopied: (String) -> Unit) {
     val clipboard = LocalClipboard.current
     val launcher = LocalToolLauncher.current
     val scope = rememberCoroutineScope()
     val value = target.value
     val copiedMessage = stringResource(if (target.isName) R.string.msg_name_copied else R.string.msg_address_copied)
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)) {
+    Column {
+        Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 8.dp)) {
             SelectionContainer {
                 Text(value, style = MaterialTheme.typography.titleMedium, fontFamily = FontFamily.Monospace)
             }

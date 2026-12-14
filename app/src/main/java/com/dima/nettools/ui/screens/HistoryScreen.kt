@@ -21,7 +21,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SwipeToDismissBox
@@ -54,6 +53,7 @@ import com.dima.nettools.AppContainer
 import com.dima.nettools.R
 import com.dima.nettools.core.Tool
 import com.dima.nettools.history.HistoryListItem
+import com.dima.nettools.ui.common.InstantSnackbarHost
 import com.dima.nettools.ui.common.NtCard
 import com.dima.nettools.ui.common.ToolIcon
 import kotlinx.coroutines.launch
@@ -90,7 +90,7 @@ fun HistoryScreen(onOpen: (Long) -> Unit) {
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { InstantSnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.tab_history)) },
@@ -122,7 +122,7 @@ fun HistoryScreen(onOpen: (Long) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(list, key = { it.id }) { item ->
-                    SwipeToDelete(onDelete = { delete(item) }, modifier = Modifier.animateItem()) {
+                    SwipeToDelete(onDelete = { delete(item) }) {
                         HistoryCard(item, formatter, onClick = { onOpen(item.id) }, onDelete = { delete(item) })
                     }
                 }

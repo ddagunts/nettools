@@ -1,7 +1,5 @@
 package com.dima.nettools.ui.common
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -153,7 +151,6 @@ fun LabeledSwitch(
 @Composable
 fun OptionsSection(summary: String, content: @Composable ColumnScope.() -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    val rotation by animateFloatAsState(if (expanded) 180f else 0f, label = "chevron")
     val title = stringResource(R.string.options)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column {
@@ -180,9 +177,9 @@ fun OptionsSection(summary: String, content: @Composable ColumnScope.() -> Unit)
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            Icon(Icons.Default.ExpandMore, contentDescription = null, tint = muted, modifier = Modifier.size(18.dp).rotate(rotation))
+            Icon(Icons.Default.ExpandMore, contentDescription = null, tint = muted, modifier = Modifier.size(18.dp).rotate(if (expanded) 180f else 0f))
         }
-        AnimatedVisibility(visible = expanded) {
+        if (expanded) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(bottom = 8.dp),

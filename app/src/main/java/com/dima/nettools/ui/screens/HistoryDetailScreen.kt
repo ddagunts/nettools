@@ -27,7 +27,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -54,6 +53,7 @@ import com.dima.nettools.R
 import com.dima.nettools.core.Tool
 import com.dima.nettools.core.net.NetTarget
 import com.dima.nettools.ui.common.AddressActionsSheet
+import com.dima.nettools.ui.common.InstantSnackbarHost
 import com.dima.nettools.ui.common.NtCard
 import com.dima.nettools.ui.common.ToolIcon
 import com.dima.nettools.ui.common.copyText
@@ -88,7 +88,7 @@ fun HistoryDetailScreen(id: Long, onBack: () -> Unit, onRunAgain: (tool: Tool, h
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { InstantSnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(entry?.target.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },

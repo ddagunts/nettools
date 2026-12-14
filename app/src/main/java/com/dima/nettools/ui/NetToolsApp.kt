@@ -1,6 +1,8 @@
 package com.dima.nettools.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -97,6 +99,11 @@ fun NetToolsApp() {
                 modifier = Modifier
                     .padding(padding)
                     .consumeWindowInsets(padding),
+                // No motion between screens: each one appears at once.
+                enterTransition = { EnterTransition.None },
+                exitTransition = { ExitTransition.None },
+                popEnterTransition = { EnterTransition.None },
+                popExitTransition = { ExitTransition.None },
             ) {
                 composable(TopDest.Tools.route) {
                     ToolsHomeScreen(

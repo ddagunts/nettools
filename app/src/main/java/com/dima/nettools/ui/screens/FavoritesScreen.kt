@@ -17,7 +17,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
@@ -41,6 +40,7 @@ import com.dima.nettools.AppContainer
 import com.dima.nettools.R
 import com.dima.nettools.core.Tool
 import com.dima.nettools.history.FavoriteEntity
+import com.dima.nettools.ui.common.InstantSnackbarHost
 import com.dima.nettools.ui.common.NtCard
 import com.dima.nettools.ui.common.ToolIcon
 import kotlinx.coroutines.launch
@@ -69,7 +69,7 @@ fun FavoritesScreen(onOpen: (tool: Tool, favoriteId: Long, autorun: Boolean) -> 
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { InstantSnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.tab_favorites)) },
@@ -97,7 +97,7 @@ fun FavoritesScreen(onOpen: (tool: Tool, favoriteId: Long, autorun: Boolean) -> 
             ) {
                 items(list, key = { it.id }) { fav ->
                     val tool = Tool.fromKey(fav.tool)
-                    SwipeToDelete(onDelete = { delete(fav) }, modifier = Modifier.animateItem()) {
+                    SwipeToDelete(onDelete = { delete(fav) }) {
                         FavoriteCard(
                             fav = fav,
                             tool = tool,

@@ -4,6 +4,9 @@ All notable changes to NetTools. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Changed
+- No animations: screens switch at once instead of cross-fading, Options opens and closes at once, list items no longer slide into place, Find jumps straight to each match, snackbars appear without fading, and the address/host-name panel appears without sliding up.
+
 ## [1.5.0] - 2026-12-14
 
 ### Added

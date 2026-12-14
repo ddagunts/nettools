@@ -50,7 +50,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
@@ -149,7 +148,7 @@ fun ToolScaffold(
     val firstLineItem = 1 + (if (recent.isNotEmpty() && vm.primaryInput != null) 1 else 0) + (if (summary.isNotEmpty()) 1 else 0) + 1
     LaunchedEffect(matches, matchIndex) {
         val line = matches.getOrNull(matchIndex) ?: return@LaunchedEffect
-        listState.animateScrollToItem(firstLineItem + line, scrollOffset = -120)
+        listState.scrollToItem(firstLineItem + line, scrollOffset = -120)
     }
 
     // Follow new output while the user is at the bottom; leave them alone if they scrolled up or are searching.
@@ -170,7 +169,7 @@ fun ToolScaffold(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { InstantSnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
