@@ -2,4 +2,6 @@
 <full-backup-content>
     <include domain="database" path="." />
     <include domain="sharedpref" path="." />
+    <!-- Settings live in a DataStore file under files/datastore/, not in shared preferences. -->
+    <include domain="file" path="datastore/" />
 </full-backup-content>

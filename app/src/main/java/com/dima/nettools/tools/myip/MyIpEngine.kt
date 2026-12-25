@@ -8,9 +8,12 @@ import com.dima.nettools.R
 import com.dima.nettools.core.result.LineEvent
 import com.dima.nettools.core.result.Stat
 import com.dima.nettools.core.result.Tone
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
@@ -47,18 +50,29 @@ object MyIpEngine {
         emit(LineEvent.Done())
     }
 
-    private suspend fun lookup(family: AddressFamily, url: String): Result<String> = runCatching {
+    private suspend fun lookup(family: AddressFamily, url: String): Result<String> {
         val client = OkHttpClient.Builder()
             .dns(FamilyDns(family))
             .connectTimeout(5, TimeUnit.SECONDS)
             .readTimeout(5, TimeUnit.SECONDS)
             .build()
         val call = client.newCall(Request.Builder().url(url).build())
-        interruptibleIo(onCancel = { call.cancel() }) {
-            call.execute().use { resp ->
-                check(resp.isSuccessful) { "HTTP ${resp.code}" }
-                resp.body.string().trim().take(64)
-            }
+        return try {
+            Result.success(
+                interruptibleIo(onCancel = { call.cancel() }) {
+                    call.execute().use { resp ->
+                        check(resp.isSuccessful) { "HTTP ${resp.code}" }
+                        resp.body.string().trim().take(64)
+                    }
+                }
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Stopping the run cancels the call, which surfaces here as an ordinary IOException
+            // (or a CancellationException) — not a failed lookup. Let the cancellation through.
+            if (!currentCoroutineContext().isActive) throw CancellationException("cancelled")
+            Result.failure(e)
         }
-    }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+    }
 }

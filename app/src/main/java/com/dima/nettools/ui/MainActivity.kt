@@ -14,13 +14,19 @@ import com.dima.nettools.AppContainer
 import com.dima.nettools.settings.AppSettings
 import com.dima.nettools.settings.ThemeMode
 import com.dima.nettools.ui.theme.NetToolsTheme
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Read the saved theme before the first frame so dark-mode users don't get a flash of
+        // the light theme while DataStore loads. One tiny file read, once per launch.
+        val initialSettings = runCatching { runBlocking { AppContainer.settings.state.first() } }
+            .getOrDefault(AppSettings())
         setContent {
-            val settings by AppContainer.settings.state.collectAsStateWithLifecycle(initialValue = AppSettings())
+            val settings by AppContainer.settings.state.collectAsStateWithLifecycle(initialValue = initialSettings)
             val dark = when (settings.themeMode) {
                 ThemeMode.Light -> false
                 ThemeMode.Dark -> true

@@ -8,7 +8,9 @@ import com.dima.nettools.R
 import com.dima.nettools.core.result.LineEvent
 import com.dima.nettools.core.result.Stat
 import com.dima.nettools.core.result.Tone
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -136,10 +138,18 @@ object TracerouteEngine {
         return if (best == Double.MAX_VALUE) 0.0 else best.coerceAtLeast(0.0)
     }
 
-    private suspend fun reverseLookup(ip: String): String? = coroutineScope {
-        val lookup = async(Dispatchers.IO) {
+    /**
+     * Reverse DNS with a hard 1.5 s budget. The resolver call is blocking and cannot be
+     * interrupted, so it runs detached: a structured child would keep the hop waiting for the
+     * full resolver timeout even after [withTimeoutOrNull] gave up — neither
+     * `coroutineScope { async; withTimeoutOrNull(await) }` nor `withTimeoutOrNull { withContext
+     * { blocking } }` returns early while a blocking block runs (verified empirically). An
+     * abandoned lookup finishes on its own and its result is discarded.
+     */
+    @OptIn(DelicateCoroutinesApi::class)
+    private suspend fun reverseLookup(ip: String): String? = withTimeoutOrNull(1500) {
+        GlobalScope.async(Dispatchers.IO) {
             runCatching { InetAddress.getByName(ip).canonicalHostName }.getOrNull()?.takeIf { it != ip }
-        }
-        withTimeoutOrNull(1500) { lookup.await() }
+        }.await()
     }
 }

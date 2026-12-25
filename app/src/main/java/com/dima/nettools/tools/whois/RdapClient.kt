@@ -2,6 +2,7 @@ package com.dima.nettools.tools.whois
 
 import com.dima.nettools.core.net.interruptibleIo
 import com.dima.nettools.core.result.LineEvent
+import kotlinx.coroutines.CancellationException
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
@@ -37,6 +38,7 @@ object RdapClient {
         val services = try {
             loadBootstrap()
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             emit(LineEvent.Warn("RDAP bootstrap unavailable: ${e.message}"))
             return Outcome.Failed
         }
@@ -47,6 +49,7 @@ object RdapClient {
         val registry = try {
             getJson(url)
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             emit(LineEvent.Warn("RDAP query failed: ${e.message}"))
             return Outcome.Failed
         }
@@ -64,6 +67,7 @@ object RdapClient {
                 getJson(related)?.let { RdapFormatter.domain(it).forEach(emit) }
                     ?: emit(LineEvent.Warn("registrar has no record"))
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 emit(LineEvent.Warn("registrar RDAP failed: ${e.message}"))
             }
         }
@@ -86,8 +90,9 @@ object RdapClient {
             val entry = services.optJSONArray(i) ?: continue
             val tlds = entry.optJSONArray(0) ?: continue
             val urls = entry.optJSONArray(1) ?: continue
+            // https only: a bootstrap entry must never downgrade a lookup to cleartext.
             val url = (0 until urls.length()).map { urls.optString(it) }
-                .firstOrNull { it.startsWith("https://") } ?: urls.optString(0)
+                .firstOrNull { it.startsWith("https://") }
             if (url.isNullOrEmpty()) continue
             for (j in 0 until tlds.length()) out[tlds.optString(j).lowercase()] = url
         }

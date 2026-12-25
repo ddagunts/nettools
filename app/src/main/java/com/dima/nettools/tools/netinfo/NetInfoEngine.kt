@@ -53,8 +53,11 @@ object NetInfoEngine {
             }
             val line = row("status", flags.joinToString(", "))
             emit(if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) line else LineEvent.Warn(line.text))
-            caps.linkDownstreamBandwidthKbps.takeIf { it > 0 }?.let { emit(row("downlink", "~${it / 1000} Mbps (estimate)")) }
-            caps.linkUpstreamBandwidthKbps.takeIf { it > 0 }?.let { emit(row("uplink", "~${it / 1000} Mbps (estimate)")) }
+            // Both bandwidth getters were added in API 29; minSdk is 26.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                caps.linkDownstreamBandwidthKbps.takeIf { it > 0 }?.let { emit(row("downlink", "~${it / 1000} Mbps (estimate)")) }
+                caps.linkUpstreamBandwidthKbps.takeIf { it > 0 }?.let { emit(row("uplink", "~${it / 1000} Mbps (estimate)")) }
+            }
         }
 
         if (link != null) {

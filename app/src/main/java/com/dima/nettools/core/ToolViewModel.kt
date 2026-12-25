@@ -66,6 +66,9 @@ abstract class ToolViewModel(val tool: Tool, protected val state: SavedStateHand
 
     private var job: Job? = null
 
+    /** Bumped by every [start]; a run whose generation is stale must not touch shared state. */
+    private var runGeneration = 0
+
     init {
         // Dispatched (not Main.immediate): this runs from the base-class constructor, and must wait
         // until the subclass has initialized its input fields.
@@ -100,6 +103,7 @@ abstract class ToolViewModel(val tool: Tool, protected val state: SavedStateHand
         val params = captureParams()
         val target = targetLabel()
         val summary = summaryLabel()
+        val generation = ++runGeneration
         _lines.value = emptyList()
         _summary.value = emptyList()
         _running.value = true
@@ -108,19 +112,25 @@ abstract class ToolViewModel(val tool: Tool, protected val state: SavedStateHand
                 // Tools do blocking network I/O (DNS lookups, sockets): never on the main thread.
                 withContext(Dispatchers.IO) { execute(::emit) }
             } catch (e: CancellationException) {
-                emit(LineEvent.Warn("stopped"))
+                if (generation == runGeneration) emit(LineEvent.Warn("stopped"))
                 throw e
             } catch (e: Exception) {
-                Timber.w(e, "%s failed", tool.key)
-                emit(LineEvent.Err(describeError(e)))
+                if (generation == runGeneration) {
+                    Timber.w(e, "%s failed", tool.key)
+                    emit(LineEvent.Err(describeError(e)))
+                }
             } finally {
                 withContext(NonCancellable) {
-                    try {
-                        AppContainer.historyRepository.record(tool, target, summary, params, _lines.value)
-                    } catch (e: Exception) {
-                        Timber.w(e, "could not record history")
+                    // Stop → Run can start a new run while this one is still winding down; the
+                    // output and running flag belong to the newest run, not to this stale one.
+                    if (generation == runGeneration) {
+                        try {
+                            AppContainer.historyRepository.record(tool, target, summary, params, _lines.value)
+                        } catch (e: Exception) {
+                            Timber.w(e, "could not record history")
+                        }
+                        _running.value = false
                     }
-                    _running.value = false
                 }
             }
         }

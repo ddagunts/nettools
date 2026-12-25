@@ -1,5 +1,6 @@
 package com.dima.nettools.tools.whois
 
+import com.dima.nettools.core.net.NetTargets
 import com.dima.nettools.core.net.interruptibleIo
 import com.dima.nettools.core.result.LineEvent
 import java.io.ByteArrayOutputStream
@@ -132,10 +133,15 @@ object WhoisEngine {
         return Referral(host, port)
     }
 
-    fun classify(q: String): Kind = when {
-        Regex("""^(AS)?\d{1,10}$""", RegexOption.IGNORE_CASE).matches(q) -> Kind.Asn
-        Regex("""^\d{1,3}(\.\d{1,3}){3}(/\d{1,2})?$""").matches(q) -> Kind.Ip
-        q.contains(':') && Regex("""^[0-9a-fA-F:.]+(/\d{1,3})?$""").matches(q) -> Kind.Ip
-        else -> Kind.Domain
+    fun classify(q: String): Kind {
+        // The shape regexes accept near-misses ("999.1.1.1", "1:2"); validate the literal too,
+        // so anything that isn't a real IP goes down the domain path instead.
+        val base = q.substringBefore('/')
+        return when {
+            Regex("""^(AS)?\d{1,10}$""", RegexOption.IGNORE_CASE).matches(q) -> Kind.Asn
+            Regex("""^\d{1,3}(\.\d{1,3}){3}(/\d{1,2})?$""").matches(q) && NetTargets.isIpv4(base) -> Kind.Ip
+            q.contains(':') && Regex("""^[0-9a-fA-F:.]+(/\d{1,3})?$""").matches(q) && NetTargets.isIpv6(base) -> Kind.Ip
+            else -> Kind.Domain
+        }
     }
 }
