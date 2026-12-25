@@ -4,6 +4,18 @@ All notable changes to NetTools. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-24
+
+### Fixed
+- Traceroute no longer waits several seconds per hop when a router's reverse DNS is slow or silent; a name lookup now gives up after 1.5 seconds.
+- Stopping a run no longer reports a spurious error: My IP no longer shows "unavailable", and Whois no longer shows "RDAP query failed" and falls back to whois, after you press Stop.
+- Network info no longer crashes on Android 8 and 9; the downlink/uplink estimates now only appear on Android 10 and later.
+- Settings — theme, defaults and User-Agent — are now included in backup and device transfer, like history and favorites.
+- Deleting a history entry from its detail screen now offers Undo, like in the history list.
+- The saved theme is applied before the first frame, so dark mode no longer flashes light on launch.
+- Stopping and immediately starting a run can no longer let the old run overwrite the new run's output and running state.
+- RDAP registry servers are only contacted over HTTPS, and Whois no longer mistakes near-IP strings (like 999.1.1.1) for IP addresses.
+
 ## [1.6.0] - 2026-12-14
 
 ### Changed
@@ -84,7 +96,8 @@ First public release.
 - TalkBack: status glyphs on output lines are read aloud, swipe-to-delete has a Delete action, and section titles are headings.
 - Faster first launch: the AndroidX Baseline Profiles are installed at startup, and an app-specific profile can be generated with `./gradlew :app:generateBaselineProfile`.
 
-[Unreleased]: ../../compare/v1.6.0...HEAD
+[Unreleased]: ../../compare/v1.6.1...HEAD
+[1.6.1]: ../../compare/v1.6.0...v1.6.1
 [1.6.0]: ../../compare/v1.5.0...v1.6.0
 [1.5.0]: ../../compare/v1.4.0...v1.5.0
 [1.4.0]: ../../compare/v1.3.0...v1.4.0
