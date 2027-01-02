@@ -51,7 +51,7 @@ jobs:
           cd dist && sha256sum "NetTools-$VERSION.apk" > "NetTools-$VERSION.apk.sha256"
           rm -f "$RUNNER_TEMP/release.jks"
 
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@v4
         with:
           subject-path: dist/NetTools-*.apk
 
